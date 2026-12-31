@@ -4,5 +4,8 @@ import { isAdmin } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  return NextResponse.json({ authed: isAdmin(req) });
+  // Lets the login screen show the default-password hint only when no
+  // ADMIN_PASSWORD has been configured (for example on a local machine).
+  const usingDefaultPassword = !process.env.ADMIN_PASSWORD;
+  return NextResponse.json({ authed: isAdmin(req), usingDefaultPassword });
 }

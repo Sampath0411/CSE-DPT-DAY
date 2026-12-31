@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "cse-2027",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self-reference service binding. This must match the "name" above,
+      // otherwise deploy fails with WORKER_SELF_REFERENCE "not found".
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "cse-2027"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "kv_namespaces": [
+    {
+      // Stores the admin-editable content on Cloudflare (the Worker filesystem
+      // is read-only). Local `wrangler dev` uses a simulated copy of this KV.
+      "binding": "CONTENT_KV",
+      "id": "5fc145420f514fa687117e2effc1f7fe"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

@@ -30,7 +30,7 @@ const body = Manrope({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { site } = getContent();
+  const { site } = await getContent();
   return {
     title: {
       default: `${site.name} - ${site.tagline}`,
@@ -60,7 +60,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { site } = getContent();
+  const { site } = await getContent();
 
   return (
     <html

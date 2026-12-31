@@ -16,4 +16,12 @@ const nextConfig: NextConfig = {
   },
 };
 
+// Only wire up the local Cloudflare bindings while running `next dev`.
+// `next start` and `next build` must stay plain Node: there content is stored
+// in data/content.json, and on Cloudflare Worker deployments the binding is
+// provided by the worker runtime itself.
+if (process.env.NODE_ENV === "development") {
+  import("@opennextjs/cloudflare").then((m) => m.initOpenNextCloudflareForDev());
+}
+
 export default nextConfig;

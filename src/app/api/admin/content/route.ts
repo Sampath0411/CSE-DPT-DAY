@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (!isAdmin(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return NextResponse.json(getContent());
+  return NextResponse.json(await getContent());
 }
 
 export async function PUT(req: NextRequest) {
@@ -123,9 +123,12 @@ export async function PUT(req: NextRequest) {
   }
 
   try {
-    saveContent(content);
+    await saveContent(content);
   } catch {
-    return NextResponse.json({ error: "Could not write data/content.json." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Could not save content. Check the content store and try again." },
+      { status: 500 },
+    );
   }
 
   revalidatePath("/", "layout");

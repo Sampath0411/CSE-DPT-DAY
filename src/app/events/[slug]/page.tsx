@@ -26,7 +26,7 @@ interface Params {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const { events } = getContent();
+  const { events } = await getContent();
   const event = events.find((item) => item.slug === slug);
   if (!event) return { title: "Event not found" };
   return {
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function EventDetailPage({ params }: Params) {
   const { slug } = await params;
-  const { events } = getContent();
+  const { events } = await getContent();
   const event: FestEvent | undefined = events.find((item) => item.slug === slug);
   if (!event) notFound();
 

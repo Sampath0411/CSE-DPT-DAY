@@ -11,8 +11,8 @@ import Reveal from "@/components/site/Reveal";
 import { getContent } from "@/lib/content";
 import { sumPrize, totalArenaCount } from "@/data/site";
 
-export default function HomePage() {
-  const { site, events, winners, team } = getContent();
+export default async function HomePage() {
+  const { site, events, winners, team } = await getContent();
   const prizeTotal = sumPrize(events);
 
   return (

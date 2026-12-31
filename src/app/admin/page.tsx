@@ -150,6 +150,7 @@ export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
+  const [usingDefaultPassword, setUsingDefaultPassword] = useState(false);
 
   const [tab, setTab] = useState<Tab>("site");
   const [site, setSite] = useState<SiteSettings | null>(null);
@@ -166,7 +167,11 @@ export default function AdminPage() {
   async function loadContent() {
     try {
       const sessionRes = await fetch("/api/admin/session", { cache: "no-store" });
-      const session = (await sessionRes.json()) as { authed: boolean };
+      const session = (await sessionRes.json()) as {
+        authed: boolean;
+        usingDefaultPassword?: boolean;
+      };
+      setUsingDefaultPassword(Boolean(session.usingDefaultPassword));
       if (!session.authed) {
         setAuthed(false);
         return;
@@ -539,10 +544,12 @@ export default function AdminPage() {
             <button type="submit" className="btn btn-lime btn-sm" disabled={loggingIn}>
               {loggingIn ? "Checking..." : "Log in"}
             </button>
-            <p className="admin-login-hint">
-              Default password is <code>cse2k27</code>. Set <code>ADMIN_PASSWORD</code>{" "}
-              in your environment to change it.
-            </p>
+            {usingDefaultPassword && (
+              <p className="admin-login-hint">
+                Default password is <code>cse2k27</code>. Set <code>ADMIN_PASSWORD</code>{" "}
+                in your environment to change it.
+              </p>
+            )}
             <Link href="/" className="admin-back-link">
               <ArrowLeft size={14} /> Back to the site
             </Link>
@@ -564,7 +571,7 @@ export default function AdminPage() {
             </span>
             <div>
               <strong>{site.name} Admin</strong>
-              <span>Changes save to data/content.json</span>
+              <span>Changes go live as soon as you save</span>
             </div>
           </div>
           <div className="admin-top-actions">

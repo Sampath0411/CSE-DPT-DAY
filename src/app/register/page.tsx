@@ -11,8 +11,8 @@ export const metadata: Metadata = {
     "Get a mock pass for CSE 2K27. Pick an event, fill in your details and get your pass code.",
 };
 
-export default function RegisterPage() {
-  const { site, events } = getContent();
+export default async function RegisterPage() {
+  const { site, events } = await getContent();
 
   return (
     <section className="section theme-cream theme-cream-paper" style={{ paddingTop: "clamp(132px, 15vh, 168px)" }}>

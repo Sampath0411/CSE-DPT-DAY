@@ -11,8 +11,8 @@ export const metadata: Metadata = {
     "All events at CSE 2K27: hackathon, film, design, e-sports, sports and culture.",
 };
 
-export default function EventsPage() {
-  const { site, events } = getContent();
+export default async function EventsPage() {
+  const { site, events } = await getContent();
   const totalPrize = sumPrize(events);
 
   return (

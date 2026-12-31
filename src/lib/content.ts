@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import seedContent from "../../data/content.json";
 import {
   defaultEvents,
   defaultSite,
@@ -117,19 +118,63 @@ export function normalizeContent(raw: unknown): SiteContent {
 }
 
 function defaultContent(): SiteContent {
-  return {
-    site: { ...defaultSite },
-    events: defaultEvents,
-    winners: defaultWinners,
-    team: defaultTeam,
-  };
+  // The committed data/content.json is bundled with the server, so the app
+  // still renders the right content on hosts with no writable filesystem
+  // (for example Cloudflare Workers).
+  return normalizeContent(seedContent);
 }
 
-export function getContent(): SiteContent {
+type ContentKv = {
+  get(key: string, options?: { type?: "text" }): Promise<string | null>;
+  put(key: string, value: string): Promise<void>;
+};
+
+const KV_KEY = "content";
+
+/**
+ * On Cloudflare Workers the filesystem is read-only, so saved content lives in
+ * the CONTENT_KV namespace instead. On a normal Node server (next start, VPS)
+ * the Cloudflare context does not exist and the JSON file is used.
+ */
+async function getContentKv(): Promise<ContentKv | null> {
+  const scope = globalThis as unknown as Record<symbol, unknown>;
+  if (!scope[Symbol.for("__cloudflare-context__")]) return null;
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const env = getCloudflareContext().env as unknown as { CONTENT_KV?: ContentKv };
+    return env.CONTENT_KV ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function parseStored(raw: string): SiteContent | null {
+  try {
+    return normalizeContent(JSON.parse(raw.replace(/^\uFEFF/, "")));
+  } catch {
+    return null;
+  }
+}
+
+export async function getContent(): Promise<SiteContent> {
+  const kv = await getContentKv();
+  if (kv) {
+    try {
+      const raw = await kv.get(KV_KEY, { type: "text" });
+      if (raw) {
+        // Saved value that is corrupt: serve bundled defaults without overwriting it.
+        return parseStored(raw) ?? defaultContent();
+      }
+    } catch {
+      return defaultContent();
+    }
+    return defaultContent();
+  }
+
   if (!fs.existsSync(dataFile)) {
     const fallback = defaultContent();
     try {
-      saveContent(fallback);
+      await saveContent(fallback);
     } catch {
       // read-only filesystem: fall back to the in-memory defaults
     }
@@ -137,16 +182,22 @@ export function getContent(): SiteContent {
   }
 
   try {
-    const raw = fs.readFileSync(dataFile, "utf8").replace(/^\uFEFF/, "");
-    return normalizeContent(JSON.parse(raw));
+    const raw = fs.readFileSync(dataFile, "utf8");
+    return parseStored(raw) ?? defaultContent();
   } catch {
-    // File exists but is unreadable or invalid JSON. Serve defaults without
-    // overwriting it, so a typo or BOM can be fixed by hand instead of losing data.
+    // File exists but is unreadable. Serve defaults without overwriting it,
+    // so a typo or BOM can be fixed by hand instead of losing data.
     return defaultContent();
   }
 }
 
-export function saveContent(content: SiteContent) {
+export async function saveContent(content: SiteContent): Promise<void> {
+  const kv = await getContentKv();
+  if (kv) {
+    await kv.put(KV_KEY, JSON.stringify(content));
+    return;
+  }
+
   fs.mkdirSync(dataDir, { recursive: true });
   const tmp = `${dataFile}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(content, null, 2), "utf8");
