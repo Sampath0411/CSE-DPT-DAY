@@ -1,36 +1,150 @@
-import crypto from "node:crypto";
-import type { NextRequest } from "next/server";
+import { cookies } from "next/headers";
+import type { NextRequest, NextResponse } from "next/server";
+import { readEnv } from "@/lib/env";
+import { getSupabase } from "@/lib/supabase";
+import { randomToken, sha256Hex } from "@/lib/password";
 
-export const ADMIN_COOKIE = "cse_admin_session";
+export const SESSION_COOKIE = "cse_session";
+export const SESSION_DAYS = 7;
 
-export function adminPassword() {
-  return process.env.ADMIN_PASSWORD || "cse2k27";
+export type StaffRole = "admin" | "organizer";
+
+export interface Staff {
+  id: string;
+  username: string;
+  name: string;
+  role: StaffRole;
+  active: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
 }
 
-function sessionToken() {
-  const secret = process.env.ADMIN_SECRET || `cse2k27-admin-${adminPassword()}`;
-  return crypto
-    .createHmac("sha256", secret)
-    .update("cse2k27-admin-session")
-    .digest("hex");
+interface StaffRow {
+  id: string;
+  username: string;
+  name: string;
+  role: StaffRole;
+  active: boolean;
+  last_login_at: string | null;
+  created_at: string;
 }
 
-function safeEqual(a: string, b: string) {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && crypto.timingSafeEqual(left, right);
+export function toStaff(row: StaffRow): Staff {
+  return {
+    id: row.id,
+    username: row.username,
+    name: row.name,
+    role: row.role,
+    active: row.active,
+    lastLoginAt: row.last_login_at,
+    createdAt: row.created_at,
+  };
 }
 
-export function verifyPassword(input: string) {
-  return safeEqual(input ?? "", adminPassword());
+export function sessionSecret() {
+  return `cse2k27-${readEnv("ADMIN_SECRET") || "local-session-pepper"}`;
 }
 
-export function createSessionToken() {
-  return sessionToken();
+export async function hashSessionToken(token: string) {
+  return sha256Hex(`${sessionSecret()}:${token}`);
 }
 
-export function isAdmin(req: NextRequest) {
-  const token = req.cookies.get(ADMIN_COOKIE)?.value;
-  if (!token) return false;
-  return safeEqual(token, sessionToken());
+export function isStaff(value: unknown): value is Staff {
+  if (!value || typeof value !== "object") return false;
+  const staff = value as Partial<Staff>;
+  return (
+    typeof staff.id === "string" &&
+    typeof staff.username === "string" &&
+    (staff.role === "admin" || staff.role === "organizer")
+  );
+}
+
+export function unauthorized() {
+  return Response.json({ error: "Please log in to continue." }, { status: 401 });
+}
+
+export function forbidden() {
+  return Response.json({ error: "You do not have permission to do that." }, { status: 403 });
+}
+
+/** Creates a DB-backed session and returns the raw token for the cookie. */
+export async function createSession(staffId: string) {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const token = randomToken(32);
+  const tokenHash = await hashSessionToken(token);
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
+  // Housekeeping: drop expired sessions now and then.
+  await supabase.from("sessions").delete().lt("expires_at", new Date().toISOString());
+
+  const { error } = await supabase.from("sessions").insert({
+    token_hash: tokenHash,
+    staff_id: staffId,
+    expires_at: expiresAt,
+  });
+  if (error) throw new Error(`Could not start session: ${error.message}`);
+  return token;
+}
+
+export async function destroySession(token: string | undefined) {
+  if (!token) return;
+  const supabase = getSupabase();
+  if (!supabase) return;
+  await supabase.from("sessions").delete().eq("token_hash", await hashSessionToken(token));
+}
+
+async function staffForToken(token: string | undefined): Promise<Staff | null> {
+  if (!token) return null;
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from("sessions")
+      .select("staff_id, expires_at, staff:staff_id(id, username, name, role, active, last_login_at, created_at)")
+      .eq("token_hash", await hashSessionToken(token))
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (error || !data) return null;
+    const joined = (data as { staff: StaffRow | StaffRow[] | null }).staff;
+    const row = Array.isArray(joined) ? joined[0] : joined;
+    if (!row || !row.active) return null;
+    return toStaff(row);
+  } catch {
+    return null;
+  }
+}
+
+export async function getStaffFromRequest(req: NextRequest): Promise<Staff | null> {
+  return staffForToken(req.cookies.get(SESSION_COOKIE)?.value);
+}
+
+/** For server components and route handlers outside a NextRequest. */
+export async function getStaffFromCookies(): Promise<Staff | null> {
+  const store = await cookies();
+  return staffForToken(store.get(SESSION_COOKIE)?.value);
+}
+
+export function setSessionCookie(res: NextResponse, req: NextRequest, token: string) {
+  const secure =
+    req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
+  res.cookies.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/",
+    maxAge: SESSION_DAYS * 24 * 60 * 60,
+  });
+}
+
+export function clearSessionCookie(res: NextResponse, req: NextRequest) {
+  const secure =
+    req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
+  res.cookies.set(SESSION_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/",
+    maxAge: 0,
+  });
 }

@@ -1,4 +1,4 @@
-export type Accent = "lime" | "coral" | "sky" | "cream";
+export type Accent = "coral" | "sky" | "cream";
 
 export type CategoryId =
   | "technical"
@@ -32,6 +32,9 @@ export interface FestEvent {
   deadline: string;
   rules: string[];
   judging: string[];
+  registrationOpen: boolean;
+  capacity: number;
+  teamMax: number;
 }
 
 export interface SiteSettings {
@@ -55,6 +58,9 @@ export interface SiteSettings {
   startISO: string;
   deadline: string;
   description: string;
+  announcementEnabled: boolean;
+  announcementText: string;
+  announcementHref: string;
 }
 
 export const defaultSite: SiteSettings = {
@@ -80,6 +86,9 @@ export const defaultSite: SiteSettings = {
   deadline: "08 Feb 2027",
   description:
     "Department Day of Computer Science & Systems Engineering, Andhra University College of Engineering, Visakhapatnam. 12 and 13 February 2027.",
+  announcementEnabled: false,
+  announcementText: "Registrations are open. Pick your event and get your QR pass.",
+  announcementHref: "/register",
 };
 
 export const categories: Category[] = [
@@ -92,12 +101,14 @@ export const categories: Category[] = [
   { id: "cultural", label: "Cultural" },
 ];
 
-export const defaultEvents: FestEvent[] = [
+type BaseEvent = Omit<FestEvent, "registrationOpen" | "capacity" | "teamMax">;
+
+const baseEvents: BaseEvent[] = [
   {
     slug: "hackathon",
     name: "Hackathon",
     category: "technical",
-    accent: "lime",
+    accent: "coral",
     featured: true,
     tagline: "24 hours, one surprise problem statement, one working demo.",
     description:
@@ -314,7 +325,7 @@ export const defaultEvents: FestEvent[] = [
     slug: "free-fire",
     name: "Free Fire",
     category: "esports",
-    accent: "lime",
+    accent: "coral",
     tagline: "Three qualifiers, three finals, one booyah.",
     description:
       "Fast lobbies and tight rotations. The top six squads from Day 1 play three final matches on Day 2.",
@@ -402,7 +413,7 @@ export const defaultEvents: FestEvent[] = [
     slug: "cricket-men",
     name: "Cricket Men",
     category: "sports",
-    accent: "lime",
+    accent: "coral",
     tagline: "Eight teams, six-over innings, one day.",
     description:
       "An eight-team knockout on the AUCE Main Grounds. Six-over innings, a two-over powerplay in the first three overs, and a final under lights.",
@@ -460,6 +471,26 @@ export const defaultEvents: FestEvent[] = [
   },
 ];
 
+export function inferTeamMax(teamSize: string): number {
+  const text = teamSize.toLowerCase();
+  if (text.includes("solo") && !text.includes("duo")) return 1;
+  const substitute = text.match(/(\d+)\s*\+\s*(\d+)\s*substitute/);
+  if (substitute) return Number(substitute[1]) + Number(substitute[2]);
+  const range = text.match(/(\d+)\s*(?:-|to)\s*(\d+)/);
+  if (range) return Math.max(1, Number(range[2]));
+  const single = text.match(/(\d+)/);
+  if (single) return Math.max(1, Number(single[1]));
+  if (text.includes("duo") || text.includes("pair")) return 2;
+  return 1;
+}
+
+export const defaultEvents: FestEvent[] = baseEvents.map((event) => ({
+  ...event,
+  registrationOpen: true,
+  capacity: 0,
+  teamMax: inferTeamMax(event.teamSize),
+}));
+
 export const getEvent = (list: FestEvent[], slug: string) =>
   list.find((e) => e.slug === slug);
 
@@ -468,8 +499,6 @@ export const categoryLabel = (id: CategoryId) =>
 
 export const sumPrize = (list: FestEvent[]) =>
   list.reduce((sum, e) => sum + (Number.isFinite(e.prizeValue) ? e.prizeValue : 0), 0);
-
-export const totalArenaCount = 7;
 
 export function slugify(value: string) {
   return value
@@ -497,7 +526,7 @@ export interface ScheduleDay {
   items: ScheduleItem[];
 }
 
-export const schedule: ScheduleDay[] = [
+export const defaultSchedule: ScheduleDay[] = [
   {
     id: "day1",
     label: "Day 1",
@@ -553,7 +582,7 @@ export const defaultWinners: Winner[] = [
     winner: "Team Null Pointer",
     note: "Built a campus bus tracker in 19 hours. It actually worked.",
     stat: "1st of 42 teams",
-    accent: "lime",
+    accent: "coral",
   },
   {
     edition: "2K26",
@@ -590,11 +619,11 @@ export interface TeamMember {
 }
 
 export const defaultTeam: TeamMember[] = [
-  { name: "Aarav Reddy", role: "Overall Coordinator", year: "Final year, CSE", focus: "Runs the schedule and the core team.", accent: "lime" },
+  { name: "Aarav Reddy", role: "Overall Coordinator", year: "Final year, CSE", focus: "Runs the schedule and the core team.", accent: "coral" },
   { name: "Meghana Rao", role: "Technical Lead", year: "Third year, CSE", focus: "Hackathon, rules and late-night debugging.", accent: "coral" },
   { name: "Karthik Varma", role: "Events & Logistics", year: "Final year, CS&SE", focus: "Venues, vendors and the master clock.", accent: "sky" },
   { name: "Sneha Priya", role: "Design & Media", year: "Third year, CSE", focus: "Posters, reels and the fest identity.", accent: "cream" },
-  { name: "Rohan Teja", role: "Sponsorships & PR", year: "Third year, CS&SE", focus: "Sponsors, outreach and campus press.", accent: "lime" },
+  { name: "Rohan Teja", role: "Sponsorships & PR", year: "Third year, CS&SE", focus: "Sponsors, outreach and campus press.", accent: "coral" },
   { name: "Ananya Sree", role: "Student Experience", year: "Second year, CSE", focus: "Registration desk and participant help.", accent: "coral" },
 ];
 
@@ -603,14 +632,14 @@ export interface Faq {
   a: string;
 }
 
-export const faqs: Faq[] = [
+export const defaultFaqs: Faq[] = [
   {
     q: "Who can participate?",
     a: "Any student with a valid college ID. Most events are open to all departments. A few technical sessions are run by CS&SE faculty, but none of the events require you to be a CS&SE student.",
   },
   {
     q: "Do I need to register for every event?",
-    a: "Entry to the fest is free, but each event needs its own sign-up because team sizes and slots differ. You can sign up for up to three events.",
+    a: "Entry to the fest is free, but each event needs its own sign-up because team sizes and slots differ. You can sign up for as many events as you like, as long as their schedules do not clash.",
   },
   {
     q: "Is there a registration fee?",
@@ -626,7 +655,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "Will I get a certificate?",
-    a: "Yes. Every participant gets a digital participation certificate, and winners get merit certificates along with the prize money.",
+    a: "Yes. A digital participation certificate is issued for every confirmed registration through your pass page, and winners get merit certificates along with the prize money.",
   },
   {
     q: "What should I bring?",
@@ -638,7 +667,7 @@ export const faqs: Faq[] = [
   },
 ];
 
-export const sponsors = [
+export const defaultSponsors: string[] = [
   "NEXABYTE",
   "ORBIT CLOUD",
   "VOLT COFFEE",
@@ -649,7 +678,7 @@ export const sponsors = [
   "CODEBREW",
 ];
 
-export const arenas = [
+export const defaultArenas: string[] = [
   "Hackathons",
   "Bootcamps",
   "Film Making",
@@ -658,3 +687,79 @@ export const arenas = [
   "E-Sports",
   "Culturals",
 ];
+
+export interface SectionCopy {
+  aboutTitle: string;
+  aboutBody: string[];
+  lineupTitle: string;
+  lineupCopy: string;
+  scheduleTitle: string;
+  scheduleCopy: string;
+  faqTitle: string;
+  faqCopy: string;
+}
+
+export const defaultCopy: SectionCopy = {
+  aboutTitle: "Department Day, run by students.",
+  aboutBody: [
+    "For two days every February, the CS&SE Block stops being just classrooms and labs. There is a 24-hour hackathon in the Innovation Lab, a short film crew taking over the atrium, and a cricket match on the main grounds.",
+    "CSE 2K27 is the annual Department Day of Computer Science & Systems Engineering. {events} events across {arenas} arenas, written, designed and run entirely by students.",
+  ],
+  lineupTitle: "{arenas} arenas.\n{events} ways to win.",
+  lineupCopy:
+    "From a 24-hour hackathon to the last ball of the cricket final, every event is built for students who would rather play than watch. Pick your arena, read the rules, bring your team.",
+  scheduleTitle: "Two days, hour by hour",
+  scheduleCopy:
+    "All venues are inside the {department} block unless marked. Outdoor events move indoors if it rains. Updated timings go up on the schedule board and on {instagram}.",
+  faqTitle: "Frequently asked questions",
+  faqCopy:
+    "Passes, teams, fees and what to bring. If your question is not answered here, email us and a student from the core team will reply.",
+};
+
+export interface CertificateSettings {
+  title: string;
+  subtitle: string;
+  body: string;
+  signatory1Name: string;
+  signatory1Role: string;
+  signatory2Name: string;
+  signatory2Role: string;
+  footerNote: string;
+}
+
+export const defaultCertificate: CertificateSettings = {
+  title: "Certificate of Participation",
+  subtitle: "This is to certify that",
+  body: "has actively participated in {event} at {fest}, held on {dates} at {venue}. We appreciate the enthusiasm, effort and sportsmanship shown throughout the fest.",
+  signatory1Name: "Head of Department",
+  signatory1Role: "Dept. of CS&SE, AUCE",
+  signatory2Name: "Overall Coordinator",
+  signatory2Role: "CSE 2K27",
+  footerNote: "CSE 2K27 / Department Day / Andhra University College of Engineering",
+};
+
+export interface SiteControls {
+  registrationsPaused: boolean;
+  showCounts: boolean;
+  certificatesReleased: boolean;
+}
+
+export const defaultControls: SiteControls = {
+  registrationsPaused: false,
+  showCounts: true,
+  certificatesReleased: false,
+};
+
+export interface SiteContent {
+  site: SiteSettings;
+  events: FestEvent[];
+  winners: Winner[];
+  team: TeamMember[];
+  schedule: ScheduleDay[];
+  faqs: Faq[];
+  sponsors: string[];
+  arenas: string[];
+  copy: SectionCopy;
+  certificate: CertificateSettings;
+  controls: SiteControls;
+}

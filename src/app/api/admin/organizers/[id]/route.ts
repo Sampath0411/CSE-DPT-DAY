@@ -1,0 +1,56 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
+import { deleteOrganizer, updateOrganizer } from "@/lib/staff";
+
+export const dynamic = "force-dynamic";
+
+interface Params {
+  params: Promise<{ id: string }>;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function requireAdmin(req: NextRequest) {
+  const staff = await getStaffFromRequest(req);
+  if (!staff) return { error: unauthorized() };
+  if (staff.role !== "admin") return { error: forbidden() };
+  return { staff };
+}
+
+export async function PATCH(req: NextRequest, { params }: Params) {
+  const guard = await requireAdmin(req);
+  if (guard.error) return guard.error;
+  const { id } = await params;
+  if (!UUID_RE.test(id)) {
+    return NextResponse.json({ error: "Organizer not found." }, { status: 404 });
+  }
+
+  let body: { username?: unknown; name?: unknown; password?: unknown; active?: unknown } = {};
+  try {
+    body = await req.json();
+  } catch {
+    body = {};
+  }
+
+  const patch: { username?: string; name?: string; password?: string; active?: boolean } = {};
+  if (typeof body.username === "string") patch.username = body.username;
+  if (typeof body.name === "string") patch.name = body.name;
+  if (typeof body.password === "string" && body.password.length > 0) patch.password = body.password;
+  if (typeof body.active === "boolean") patch.active = body.active;
+
+  const result = await updateOrganizer(id, patch);
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  return NextResponse.json({ ok: true, staff: result.staff });
+}
+
+export async function DELETE(req: NextRequest, { params }: Params) {
+  const guard = await requireAdmin(req);
+  if (guard.error) return guard.error;
+  const { id } = await params;
+  if (!UUID_RE.test(id)) {
+    return NextResponse.json({ error: "Organizer not found." }, { status: 404 });
+  }
+  const result = await deleteOrganizer(id);
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  return NextResponse.json({ ok: true });
+}

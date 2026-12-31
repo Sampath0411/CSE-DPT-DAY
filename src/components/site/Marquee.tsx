@@ -2,17 +2,10 @@
 
 import ScrollVelocity from "@/components/reactbits/ScrollVelocity/ScrollVelocity";
 
-const items = [
-  "HACKATHONS",
-  "BOOTCAMPS",
-  "FILM MAKING",
-  "PHOTOGRAPHY",
-  "SPORTS",
-  "E-SPORTS",
-  "CULTURALS",
-];
+export default function Marquee({ arenas }: { arenas: string[] }) {
+  const items = arenas.map((arena) => arena.toUpperCase()).filter(Boolean);
+  if (items.length === 0) return null;
 
-export default function Marquee() {
   return (
     <div className="velocity-band" aria-hidden="true">
       <ScrollVelocity

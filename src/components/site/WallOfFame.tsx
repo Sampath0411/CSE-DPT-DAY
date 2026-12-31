@@ -4,7 +4,6 @@ import Reveal from "@/components/site/Reveal";
 import type { Winner } from "@/data/site";
 
 const tileStyle: Record<string, { bg: string; color: string }> = {
-  lime: { bg: "var(--lime)", color: "var(--ink)" },
   coral: { bg: "var(--coral)", color: "var(--ink)" },
   sky: { bg: "var(--sky)", color: "var(--ink)" },
   cream: { bg: "var(--cream)", color: "var(--ink)" },
@@ -42,7 +41,7 @@ export default function WallOfFame({ winners }: { winners: Winner[] }) {
             </div>
           ) : (
             winners.map((winner, i) => {
-              const t = tileStyle[winner.accent] ?? tileStyle.lime;
+              const t = tileStyle[winner.accent] ?? tileStyle.coral;
               return (
                 <Reveal key={`${winner.title}-${i}`} delay={i * 0.07}>
                   <GlareHover

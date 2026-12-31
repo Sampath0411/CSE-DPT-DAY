@@ -14,7 +14,7 @@ export default function NotFound() {
           one click away.
         </p>
         <div className="actions">
-          <Link href="/" className="btn btn-lime">
+          <Link href="/" className="btn btn-coral">
             <ArrowLeft size={16} />
             Back to home
           </Link>

@@ -27,7 +27,7 @@ export default function Footer({ site }: { site: SiteSettings }) {
             <ShinyText
               text={`Registrations close ${site.deadline}`}
               color="rgba(243,237,223,0.55)"
-              shineColor="#d6ff3f"
+              shineColor="#ffb199"
               speed={0.6}
               className="eyebrow"
             />
@@ -36,7 +36,7 @@ export default function Footer({ site }: { site: SiteSettings }) {
               ready to play, watch or cheer.
             </p>
             <Magnet padding={42} magnetStrength={1.5}>
-              <Link href="/register" className="btn btn-lime btn-lg">
+              <Link href="/register" className="btn btn-coral btn-lg">
                 Register for an event
                 <ArrowUpRight size={18} strokeWidth={2.4} />
               </Link>
@@ -69,6 +69,7 @@ export default function Footer({ site }: { site: SiteSettings }) {
               <li><Link href="/#wall">Wall of Fame</Link></li>
               <li><Link href="/#team">Core Team</Link></li>
               <li><Link href="/#faq">FAQ</Link></li>
+              <li><Link href="/pass">Find your pass</Link></li>
               <li><Link href="/admin">Admin</Link></li>
             </ul>
           </div>
@@ -103,7 +104,12 @@ export default function Footer({ site }: { site: SiteSettings }) {
 
         <div className="footer-bottom">
           <span>© {site.year} <b>{site.name}</b>. {site.department}, AUCE.</span>
-          <span>Concept preview with mock data. Built with Next.js and React Bits.</span>
+          <span>
+            Built with Next.js, React Bits and Supabase.{" "}
+            <Link href="/organizer" className="footer-role-link">
+              Organizer login
+            </Link>
+          </span>
         </div>
       </div>
     </footer>

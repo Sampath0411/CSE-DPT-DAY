@@ -1,11 +1,23 @@
 import CountUp from "@/components/reactbits/CountUp/CountUp";
 import TiltedCard from "@/components/reactbits/TiltedCard/TiltedCard";
 import Reveal from "@/components/site/Reveal";
-import { arenas, totalArenaCount } from "@/data/site";
+import type { SectionCopy } from "@/data/site";
+import { fillTemplate, type CopyVars } from "@/lib/template";
 
-export default function About({ eventCount }: { eventCount: number }) {
+interface AboutProps {
+  eventCount: number;
+  arenas: string[];
+  copy: Pick<SectionCopy, "aboutTitle" | "aboutBody">;
+  vars: CopyVars;
+}
+
+export default function About({ eventCount, arenas, copy, vars }: AboutProps) {
+  const title = fillTemplate(copy.aboutTitle.trim() || "Department Day, run by students.", vars);
+  const paragraphs = copy.aboutBody.map((p) => fillTemplate(p, vars));
+  const arenaCount = arenas.length;
+
   return (
-    <section className="section theme-cream theme-cream-paper" id="about">
+    <section className="section theme-dark" id="about">
       <div className="container-x">
         <Reveal>
           <div className="section-head">
@@ -16,25 +28,14 @@ export default function About({ eventCount }: { eventCount: number }) {
         <div className="about-grid">
           <div>
             <Reveal>
-              <h2 className="about-title">
-                Department Day, run by <span className="underlined">students.</span>
-              </h2>
+              <h2 className="about-title">{title}</h2>
             </Reveal>
 
             <Reveal delay={0.08}>
               <div className="about-copy">
-                <p>
-                  For two days every February, the CS&amp;SE Block stops being just
-                  classrooms and labs. There is a <strong>24-hour hackathon</strong> in
-                  the Innovation Lab, a short film crew taking over the atrium, and a
-                  cricket match on the main grounds.
-                </p>
-                <p>
-                  CSE 2K27 is the annual Department Day of Computer Science &amp; Systems
-                  Engineering. {eventCount} events across{" "}
-                  <strong>{totalArenaCount} arenas</strong>, written, designed and run
-                  entirely by students.
-                </p>
+                {paragraphs.map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
               </div>
             </Reveal>
 
@@ -56,7 +57,7 @@ export default function About({ eventCount }: { eventCount: number }) {
                 </div>
                 <div className="about-stat">
                   <div className="num">
-                    <CountUp to={totalArenaCount} duration={1.6} delay={0.1} trigger="view" />
+                    <CountUp to={arenaCount} duration={1.6} delay={0.1} trigger="view" />
                     <em>arenas</em>
                   </div>
                   <div className="cap">On and around campus</div>

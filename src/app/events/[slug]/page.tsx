@@ -15,6 +15,13 @@ import EventCard from "@/components/site/EventCard";
 import Reveal from "@/components/site/Reveal";
 import { accentColor, categoryIcon } from "@/components/site/helpers";
 import { getContent } from "@/lib/content";
+import { getRegistrationCounts } from "@/lib/registrations";
+import {
+  countLine,
+  eventStateLabel,
+  getEventAvailability,
+  seatsLine,
+} from "@/lib/registration-rules";
 import {
   categoryLabel,
   type FestEvent,
@@ -37,9 +44,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function EventDetailPage({ params }: Params) {
   const { slug } = await params;
-  const { events } = await getContent();
+  const [content, counts] = await Promise.all([getContent(), getRegistrationCounts()]);
+  const { site, events, controls } = content;
   const event: FestEvent | undefined = events.find((item) => item.slug === slug);
   if (!event) notFound();
+
+  const availability = getEventAvailability(event, counts, controls);
+  const showCounts = controls.showCounts;
+  const stateLabel = eventStateLabel(availability);
 
   const Icon = categoryIcon[event.category];
   const related = events
@@ -174,13 +186,28 @@ export default async function EventDetailPage({ params }: Params) {
                   <div className="detail-prize">{event.prize}</div>
                   <div className="detail-prize-label">For the winning team</div>
 
-                  <Link
-                    href={`/register?event=${event.slug}`}
-                    className="btn btn-lime"
-                  >
-                    Register for this event
-                    <ArrowUpRight size={16} strokeWidth={2.4} />
-                  </Link>
+                  {showCounts && (
+                    <div className="detail-reg-stats" aria-live="polite">
+                      <span>{countLine(availability)}</span>
+                      {availability.capacity > 0 && availability.state === "open" && (
+                        <b>{seatsLine(availability)}</b>
+                      )}
+                    </div>
+                  )}
+
+                  {availability.isOpen ? (
+                    <Link
+                      href={`/register?event=${event.slug}`}
+                      className="btn btn-coral"
+                    >
+                      Register for this event
+                      <ArrowUpRight size={16} strokeWidth={2.4} />
+                    </Link>
+                  ) : (
+                    <span className="detail-closed-btn" role="status">
+                      {stateLabel}
+                    </span>
+                  )}
 
                   <div className="detail-pass-rows">
                     <div className="detail-pass-row">
@@ -217,7 +244,7 @@ export default async function EventDetailPage({ params }: Params) {
 
               <div className="detail-help">
                 Questions about this event? Write to{" "}
-                <a href="mailto:hello@cse2k27.in">hello@cse2k27.in</a> or drop by
+                <a href={`mailto:${site.email}`}>{site.email}</a> or drop by
                 the registration desk at the CS&amp;SE Atrium on Day 1.
               </div>
             </aside>
@@ -239,6 +266,10 @@ export default async function EventDetailPage({ params }: Params) {
                   key={item.slug}
                   event={item}
                   index={events.findIndex((e) => e.slug === item.slug)}
+                  total={events.length}
+                  counts={counts}
+                  paused={controls.registrationsPaused}
+                  showCounts={showCounts}
                 />
               ))}
             </div>

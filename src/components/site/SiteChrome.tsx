@@ -14,8 +14,17 @@ export default function SiteChrome({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const bare =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/organizer" ||
+    pathname.startsWith("/organizer/") ||
+    pathname === "/certificates" ||
+    pathname.startsWith("/certificates/") ||
+    pathname === "/certificate" ||
+    pathname.startsWith("/certificate/");
 
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+  if (bare) {
     return <>{children}</>;
   }
 

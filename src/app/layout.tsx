@@ -70,7 +70,7 @@ export default async function RootLayout({
     >
       <body>
         <ClickSpark
-          sparkColor={["#d6ff3f", "#ff5b35", "#69d7ff", "#f3eddf"]}
+          sparkColor={["#ff5b35", "#ffb347", "#69d7ff", "#f3eddf"]}
           sparkSize={9}
           sparkRadius={18}
           sparkCount={10}

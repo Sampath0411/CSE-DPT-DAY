@@ -4,14 +4,34 @@ import { ArrowUpRight, Calendar, MapPin, Users } from "lucide-react";
 import SpotlightCard from "@/components/reactbits/SpotlightCard/SpotlightCard";
 import { accentColor, categoryIcon } from "@/components/site/helpers";
 import { categoryLabel, type FestEvent } from "@/data/site";
+import {
+  countLine,
+  eventStateLabel,
+  getEventAvailability,
+  seatsLine,
+} from "@/lib/registration-rules";
 
 interface EventCardProps {
   event: FestEvent;
   index: number;
+  total: number;
+  counts: Record<string, number>;
+  paused: boolean;
+  showCounts: boolean;
 }
 
-export default function EventCard({ event, index }: EventCardProps) {
+export default function EventCard({
+  event,
+  index,
+  total,
+  counts,
+  paused,
+  showCounts,
+}: EventCardProps) {
   const Icon = categoryIcon[event.category];
+  const availability = getEventAvailability(event, counts, { registrationsPaused: paused });
+  const closedLabel = availability.state !== "open" ? eventStateLabel(availability) : "";
+  const showRegRow = showCounts || Boolean(closedLabel);
 
   return (
     <Link
@@ -33,7 +53,7 @@ export default function EventCard({ event, index }: EventCardProps) {
         <div className="event-card-inner">
           <div className="event-card-top">
             <span className="event-index">
-              {String(index + 1).padStart(2, "0")} / {String(12).padStart(2, "0")}
+              {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
             </span>
             {event.featured ? (
               <span className="event-badge event-badge-featured">Flagship</span>
@@ -61,6 +81,21 @@ export default function EventCard({ event, index }: EventCardProps) {
               <Users size={13} strokeWidth={2} />
               {event.teamSize}, {event.fee}
             </div>
+            {showRegRow && (
+              <div className="event-reg-row">
+                {closedLabel ? (
+                  <span className={`event-reg-pill ${availability.state}`}>{closedLabel}</span>
+                ) : (
+                  <span className="event-reg-pill open">Registrations open</span>
+                )}
+                {showCounts && (
+                  <span className="event-reg-count">{countLine(availability)}</span>
+                )}
+                {showCounts && availability.state === "open" && availability.seatsLeft !== null && (
+                  <span className="event-reg-seats">{seatsLine(availability)}</span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="event-foot">

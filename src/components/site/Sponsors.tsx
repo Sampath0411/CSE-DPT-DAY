@@ -1,15 +1,16 @@
 "use client";
 
 import LogoLoop from "@/components/reactbits/LogoLoop/LogoLoop";
-import { sponsors } from "@/data/site";
 
-export default function Sponsors() {
+export default function Sponsors({ sponsors, city }: { sponsors: string[]; city: string }) {
+  if (sponsors.length === 0) return null;
+
   return (
-    <section className="sponsors-section theme-cream" aria-label="Partners and sponsors">
+    <section className="sponsors-section theme-dark" aria-label="Partners and sponsors">
       <div className="container-x">
         <div className="sponsors-head">
-          <p>Sample partner wall (mock names)</p>
-          <p>Visakhapatnam / 2K27</p>
+          <p>Partners and sponsors</p>
+          <p>{city} / 2K27</p>
         </div>
         <LogoLoop
           logos={sponsors.map((name) => ({
@@ -28,11 +29,11 @@ export default function Sponsors() {
           width="100%"
           fadeOut
           fadeOutWidth={0.12}
-          fadeOutColor="#f3eddf"
+          fadeOutColor="#08090b"
           pauseOnHover
           scaleOnHover
           draggable
-          ariaLabel="Mock sponsors"
+          ariaLabel="Sponsors"
         />
       </div>
     </section>

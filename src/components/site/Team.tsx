@@ -5,7 +5,7 @@ import type { TeamMember } from "@/data/site";
 
 export default function Team({ team }: { team: TeamMember[] }) {
   return (
-    <section className="section theme-cream" id="team" style={{ paddingTop: 0 }}>
+    <section className="section theme-dark" id="team" style={{ paddingTop: 0 }}>
       <div className="container-x">
         <Reveal>
           <div className="section-head">
@@ -36,7 +36,7 @@ export default function Team({ team }: { team: TeamMember[] }) {
             team.map((member, i) => (
               <Reveal key={`${member.name}-${i}`} delay={i * 0.05}>
                 <SpotlightCard
-                  theme="light"
+                  theme="dark"
                   className="team-card-root"
                   spotlightColor={avatarColor[member.accent]}
                   intensity={0.5}

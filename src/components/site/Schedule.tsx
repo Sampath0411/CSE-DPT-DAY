@@ -5,21 +5,32 @@ import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import GlareHover from "@/components/reactbits/GlareHover/GlareHover";
 import Reveal from "@/components/site/Reveal";
-import { schedule, type SiteSettings } from "@/data/site";
+import type { ScheduleDay, SiteSettings } from "@/data/site";
 
 interface ScheduleProps {
   site: SiteSettings;
+  schedule: ScheduleDay[];
+  title: string;
+  note: string;
   eventSlugs: string[];
   eventCount: number;
 }
 
-export default function Schedule({ site, eventSlugs, eventCount }: ScheduleProps) {
+export default function Schedule({
+  site,
+  schedule,
+  title,
+  note,
+  eventSlugs,
+  eventCount,
+}: ScheduleProps) {
   const [dayIndex, setDayIndex] = useState(0);
-  const day = schedule[dayIndex];
+  const safeIndex = Math.min(dayIndex, Math.max(0, schedule.length - 1));
+  const day = schedule[safeIndex];
   const validSlugs = new Set(eventSlugs);
 
   return (
-    <section className="section theme-cream" id="schedule">
+    <section className="section theme-dark schedule-section" id="schedule">
       <div className="container-x">
         <Reveal>
           <div className="section-head">
@@ -29,61 +40,72 @@ export default function Schedule({ site, eventSlugs, eventCount }: ScheduleProps
 
         <div className="schedule-head">
           <Reveal>
-            <h2 className="schedule-title">Two days, hour by hour</h2>
+            <h2 className="schedule-title">{title || "Two days, hour by hour"}</h2>
           </Reveal>
 
-          <div className="day-tabs" role="tablist" aria-label="Choose a day">
-            {schedule.map((d, i) => (
-              <button
-                key={d.id}
-                type="button"
-                role="tab"
-                aria-selected={dayIndex === i}
-                className={`day-tab ${dayIndex === i ? "active" : ""}`}
-                onClick={() => setDayIndex(i)}
-              >
-                <b>{d.label}</b>
-                <span>{d.date}</span>
-              </button>
-            ))}
-          </div>
+          {schedule.length > 0 && (
+            <div className="day-tabs" role="tablist" aria-label="Choose a day">
+              {schedule.map((d, i) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={safeIndex === i}
+                  className={`day-tab ${safeIndex === i ? "active" : ""}`}
+                  onClick={() => setDayIndex(i)}
+                >
+                  <b>{d.label}</b>
+                  <span>{d.date}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="schedule-layout">
           <div>
-            <p className="day-theme" key={`${day.id}-theme`}>
-              {day.theme}
-            </p>
+            {!day ? (
+              <div className="empty-state">
+                <b>The schedule is being finalised.</b>
+                <p>Check back soon for the full hour-by-hour line-up.</p>
+              </div>
+            ) : (
+              <>
+                <p className="day-theme" key={`${day.id}-theme`}>
+                  {day.theme}
+                </p>
 
-            <ol className="timeline" key={day.id}>
-              {day.items.map((item) => (
-                <li
-                  key={`${day.id}-${item.time}-${item.title}`}
-                  className={`timeline-item ${item.highlight ? "highlight" : ""}`}
-                >
-                  <span className="timeline-time">{item.time}</span>
-                  <span className="timeline-rail" aria-hidden="true">
-                    <span className="timeline-dot" />
-                  </span>
-                  <div className="timeline-body">
-                    <div>
-                      {item.eventSlug && validSlugs.has(item.eventSlug) ? (
-                        <Link href={`/events/${item.eventSlug}`} className="timeline-title">
-                          {item.title}
-                        </Link>
-                      ) : (
-                        <span className="timeline-title">{item.title}</span>
-                      )}
-                      <div className="timeline-venue">
-                        <MapPin size={11} strokeWidth={2.2} />
-                        {item.venue}
+                <ol className="timeline" key={day.id}>
+                  {day.items.map((item) => (
+                    <li
+                      key={`${day.id}-${item.time}-${item.title}`}
+                      className={`timeline-item ${item.highlight ? "highlight" : ""}`}
+                    >
+                      <span className="timeline-time">{item.time}</span>
+                      <span className="timeline-rail" aria-hidden="true">
+                        <span className="timeline-dot" />
+                      </span>
+                      <div className="timeline-body">
+                        <div>
+                          {item.eventSlug && validSlugs.has(item.eventSlug) ? (
+                            <Link href={`/events/${item.eventSlug}`} className="timeline-title">
+                              {item.title}
+                            </Link>
+                          ) : (
+                            <span className="timeline-title">{item.title}</span>
+                          )}
+                          <div className="timeline-venue">
+                            <MapPin size={11} strokeWidth={2.2} />
+                            {item.venue}
+                          </div>
+                        </div>
+                        <span className="timeline-tag">{item.tag}</span>
                       </div>
-                    </div>
-                    <span className="timeline-tag">{item.tag}</span>
-                  </div>
-                </li>
-              ))}
-            </ol>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
           </div>
 
           <aside className="schedule-aside">
@@ -139,9 +161,7 @@ export default function Schedule({ site, eventSlugs, eventCount }: ScheduleProps
 
             <div className="schedule-note">
               <b>Good to know</b>
-              All venues are inside the {site.department} block unless marked.
-              Outdoor events move indoors if it rains. Updated timings go up on the
-              schedule board and on {site.instagram}.
+              {note}
             </div>
           </aside>
         </div>

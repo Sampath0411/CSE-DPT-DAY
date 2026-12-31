@@ -19,14 +19,12 @@ export const categoryIcon: Record<CategoryId, LucideIcon> = {
 };
 
 export const accentColor: Record<Accent, string> = {
-  lime: "var(--lime)",
   coral: "var(--coral)",
   sky: "var(--sky)",
   cream: "var(--cream)",
 };
 
 export const avatarColor: Record<Accent, string> = {
-  lime: "var(--lime)",
   coral: "var(--coral)",
   sky: "var(--sky)",
   cream: "var(--cream-2)",

@@ -26,7 +26,7 @@
       "slug": "hackathon",
       "name": "Hackathon",
       "category": "technical",
-      "accent": "lime",
+      "accent": "coral",
       "featured": true,
       "tagline": "24 hours, one surprise problem statement, one working demo.",
       "description": "The flagship sprint. Teams get a surprise problem statement at kickoff, a mentor room, unlimited chai and one night to turn a blank repo into something that runs.",
@@ -242,7 +242,7 @@
       "slug": "free-fire",
       "name": "Free Fire",
       "category": "esports",
-      "accent": "lime",
+      "accent": "coral",
       "featured": false,
       "tagline": "Three qualifiers, three finals, one booyah.",
       "description": "Fast lobbies and tight rotations. The top six squads from Day 1 play three final matches on Day 2.",
@@ -330,7 +330,7 @@
       "slug": "cricket-men",
       "name": "Cricket Men",
       "category": "sports",
-      "accent": "lime",
+      "accent": "coral",
       "featured": false,
       "tagline": "Eight teams, six-over innings, one day.",
       "description": "An eight-team knockout on the AUCE Main Grounds. Six-over innings, a two-over powerplay in the first three overs, and a final under lights.",
@@ -394,7 +394,7 @@
       "winner": "Team Null Pointer",
       "note": "Built a campus bus tracker in 19 hours. It actually worked.",
       "stat": "1st of 42 teams",
-      "accent": "lime"
+      "accent": "coral"
     },
     {
       "edition": "2K26",
@@ -427,7 +427,7 @@
       "role": "Overall Coordinator",
       "year": "Final year, CSE",
       "focus": "Runs the schedule and the core team.",
-      "accent": "lime"
+      "accent": "coral"
     },
     {
       "name": "Meghana Rao",
@@ -455,7 +455,7 @@
       "role": "Sponsorships & PR",
       "year": "Third year, CS&SE",
       "focus": "Sponsors, outreach and campus press.",
-      "accent": "lime"
+      "accent": "coral"
     },
     {
       "name": "Ananya Sree",

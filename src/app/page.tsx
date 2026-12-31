@@ -9,17 +9,34 @@ import Team from "@/components/site/Team";
 import Faq from "@/components/site/Faq";
 import Reveal from "@/components/site/Reveal";
 import { getContent } from "@/lib/content";
-import { sumPrize, totalArenaCount } from "@/data/site";
+import { getRegistrationCounts } from "@/lib/registrations";
+import { sumPrize } from "@/data/site";
+import { copyVars, fillTemplate } from "@/lib/template";
 
 export default async function HomePage() {
-  const { site, events, winners, team } = await getContent();
+  const [content, counts] = await Promise.all([getContent(), getRegistrationCounts()]);
+  const { site, events, winners, team, schedule, faqs, sponsors, arenas, copy, controls } =
+    content;
   const prizeTotal = sumPrize(events);
+  const vars = copyVars(content);
+  const paused = controls.registrationsPaused;
+  const showCounts = controls.showCounts;
 
   return (
     <>
-      <Hero site={site} eventCount={events.length} prizeTotal={prizeTotal} />
-      <Marquee />
-      <About eventCount={events.length} />
+      <Hero
+        site={site}
+        eventCount={events.length}
+        prizeTotal={prizeTotal}
+        arenaCount={arenas.length}
+      />
+      <Marquee arenas={arenas} />
+      <About
+        eventCount={events.length}
+        arenas={arenas}
+        copy={copy}
+        vars={vars}
+      />
 
       <section className="section theme-dark" id="lineup">
         <div className="container-x">
@@ -32,33 +49,44 @@ export default async function HomePage() {
           <div className="lineup-head">
             <Reveal>
               <h2 className="lineup-title">
-                {totalArenaCount} arenas.
-                <br />
-                {events.length} ways to win.
+                {fillTemplate(copy.lineupTitle, vars)
+                  .split(/\r?\n/)
+                  .map((line, index) => (
+                    <span key={index}>
+                      {index > 0 && <br />}
+                      {line}
+                    </span>
+                  ))}
               </h2>
             </Reveal>
             <Reveal delay={0.08}>
-              <p className="lineup-copy">
-                From a <strong>24-hour hackathon</strong> to the last ball of the
-                cricket final, every event is built for students who would rather
-                play than watch. Pick your arena, read the rules, bring your team.
-              </p>
+              <p className="lineup-copy">{fillTemplate(copy.lineupCopy, vars)}</p>
             </Reveal>
           </div>
 
-          <EventExplorer events={events} deadline={site.deadline} dates={site.dates} />
+          <EventExplorer
+            events={events}
+            deadline={site.deadline}
+            dates={site.dates}
+            counts={counts}
+            paused={paused}
+            showCounts={showCounts}
+          />
         </div>
       </section>
 
       <Schedule
         site={site}
+        schedule={schedule}
+        title={fillTemplate(copy.scheduleTitle, vars)}
+        note={fillTemplate(copy.scheduleCopy, vars)}
         eventSlugs={events.map((event) => event.slug)}
         eventCount={events.length}
       />
       <WallOfFame winners={winners} />
-      <Sponsors />
+      <Sponsors sponsors={sponsors} city={site.city} />
       <Team team={team} />
-      <Faq site={site} />
+      <Faq site={site} faqs={faqs} copy={copy} />
     </>
   );
 }

@@ -8,15 +8,16 @@ import Magnet from "@/components/reactbits/Magnet/Magnet";
 import CountUp from "@/components/reactbits/CountUp/CountUp";
 import GlareHover from "@/components/reactbits/GlareHover/GlareHover";
 import Countdown from "@/components/site/Countdown";
-import { totalArenaCount, type SiteSettings } from "@/data/site";
+import type { SiteSettings } from "@/data/site";
 
 interface HeroProps {
   site: SiteSettings;
   eventCount: number;
   prizeTotal: number;
+  arenaCount: number;
 }
 
-export default function Hero({ site, eventCount, prizeTotal }: HeroProps) {
+export default function Hero({ site, eventCount, prizeTotal, arenaCount }: HeroProps) {
   const heroLabel = `${site.heroLine1} ${site.heroConnector} ${site.heroLine2}`;
   const longestLine = Math.max(site.heroLine1.length, site.heroLine2.length);
   const titleStyle =
@@ -30,7 +31,7 @@ export default function Hero({ site, eventCount, prizeTotal }: HeroProps) {
     <section className="hero" id="top">
       <div className="hero-aurora" aria-hidden="true">
         <Aurora
-          colorStops={["#d6ff3f", "#ff5b35", "#69d7ff"]}
+          colorStops={["#ff5b35", "#ff8f6b", "#69d7ff"]}
           amplitude={1.15}
           blend={0.55}
           speed={0.7}
@@ -94,7 +95,7 @@ export default function Hero({ site, eventCount, prizeTotal }: HeroProps) {
 
               <div className="hero-cta-row">
                 <Magnet padding={44} magnetStrength={1.4}>
-                  <Link href="/register" className="btn btn-lime btn-lg">
+                  <Link href="/register" className="btn btn-coral btn-lg">
                     Register for an event
                     <ArrowUpRight size={18} strokeWidth={2.4} />
                   </Link>
@@ -180,7 +181,7 @@ export default function Hero({ site, eventCount, prizeTotal }: HeroProps) {
           </div>
           <div className="hero-stat">
             <div className="num">
-              <CountUp to={totalArenaCount} duration={1.8} delay={0.1} trigger="view" />
+              <CountUp to={arenaCount} duration={1.8} delay={0.1} trigger="view" />
             </div>
             <div className="cap">Arenas</div>
           </div>

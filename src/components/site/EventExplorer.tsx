@@ -12,14 +12,20 @@ export default function EventExplorer({
   events,
   deadline,
   dates,
+  counts,
+  paused,
+  showCounts,
 }: {
   events: FestEvent[];
   deadline: string;
   dates: string;
+  counts: Record<string, number>;
+  paused: boolean;
+  showCounts: boolean;
 }) {
   const [active, setActive] = useState<FilterId>("all");
 
-  const counts = useMemo(() => {
+  const filterCounts = useMemo(() => {
     const map: Record<string, number> = { all: events.length };
     for (const event of events) {
       map[event.category] = (map[event.category] ?? 0) + 1;
@@ -46,7 +52,7 @@ export default function EventExplorer({
               onClick={() => setActive(cat.id)}
             >
               {cat.label}
-              <span className="count">{counts[cat.id] ?? 0}</span>
+              <span className="count">{filterCounts[cat.id] ?? 0}</span>
             </button>
           ))}
         </div>
@@ -67,6 +73,10 @@ export default function EventExplorer({
               key={event.slug}
               event={event}
               index={events.findIndex((e) => e.slug === event.slug)}
+              total={events.length}
+              counts={counts}
+              paused={paused}
+              showCounts={showCounts}
             />
           ))
         )}
@@ -76,9 +86,10 @@ export default function EventExplorer({
         <p>
           Every event runs <b>{dates}</b> in the CS&amp;SE Block.
           <br />
-          You can sign up for up to three events. Registration closes {deadline}.
+          Sign up for one event or several, as long as their schedules do not clash.
+          Registrations close {deadline}.
         </p>
-        <Link href="/register" className="btn btn-lime btn-sm">
+        <Link href="/register" className="btn btn-coral btn-sm">
           Register for events
           <ArrowUpRight size={15} strokeWidth={2.4} />
         </Link>

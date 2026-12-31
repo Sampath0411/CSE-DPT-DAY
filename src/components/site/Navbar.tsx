@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Megaphone, Menu, X } from "lucide-react";
 import Magnet from "@/components/reactbits/Magnet/Magnet";
 import type { SiteSettings } from "@/data/site";
 
@@ -20,6 +20,8 @@ export default function Navbar({ site }: { site: SiteSettings }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const showBanner = Boolean(site.announcementEnabled && site.announcementText.trim());
+  const announcementHref = site.announcementHref.trim();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -52,7 +54,32 @@ export default function Navbar({ site }: { site: SiteSettings }) {
 
   return (
     <>
-      <header className="site-nav">
+      {showBanner && (
+        <div className="announcement-bar" role="region" aria-label="Announcement">
+          <Megaphone size={14} aria-hidden="true" />
+          {announcementHref ? (
+            announcementHref.startsWith("/") && !announcementHref.startsWith("//") ? (
+              <Link href={announcementHref} className="announcement-text">
+                {site.announcementText}
+              </Link>
+            ) : (
+              <a
+                href={announcementHref}
+                className="announcement-text"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {site.announcementText}
+              </a>
+            )
+          ) : (
+            <span className="announcement-text">{site.announcementText}</span>
+          )}
+          {announcementHref && <ArrowUpRight size={13} aria-hidden="true" />}
+        </div>
+      )}
+
+      <header className={`site-nav ${showBanner ? "has-banner" : ""}`}>
         <div className={`nav-pill ${scrolled ? "scrolled" : ""}`}>
           <Link href="/" className="brand" aria-label={`${site.name} home`}>
             <span className="brand-mark" aria-hidden="true">
@@ -82,7 +109,7 @@ export default function Navbar({ site }: { site: SiteSettings }) {
               {site.dates}
             </span>
             <Magnet padding={36} magnetStrength={1.4} wrapperClassName="nav-cta-wrap">
-              <Link href="/register" className="btn btn-lime btn-sm">
+              <Link href="/register" className="btn btn-coral btn-sm">
                 Get a pass
                 <ArrowUpRight size={15} strokeWidth={2.4} />
               </Link>
@@ -107,8 +134,11 @@ export default function Navbar({ site }: { site: SiteSettings }) {
               {link.label}
             </Link>
           ))}
+          <Link href="/pass" onClick={closeMenu}>
+            Find your pass
+          </Link>
         </nav>
-        <Link href="/register" className="btn btn-lime btn-lg" onClick={closeMenu}>
+        <Link href="/register" className="btn btn-coral btn-lg" onClick={closeMenu}>
           Get a pass
           <ArrowUpRight size={17} />
         </Link>
