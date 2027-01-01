@@ -146,6 +146,7 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
 
   const activeStaff = session?.staff ?? null;
   const roleMatches = Boolean(activeStaff && activeStaff.role === portal);
+  const hasContent = content !== null;
 
   useEffect(() => {
     if (roleMatches && !content && !contentError) {
@@ -154,10 +155,10 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
   }, [roleMatches, content, contentError, loadContent]);
 
   useEffect(() => {
-    if (roleMatches && content && registrations.length === 0 && !regLoading && !regError) {
+    if (roleMatches && hasContent) {
       void loadRegistrations();
     }
-  }, [roleMatches, content, registrations.length, regLoading, regError, loadRegistrations]);
+  }, [roleMatches, hasContent, loadRegistrations]);
 
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
