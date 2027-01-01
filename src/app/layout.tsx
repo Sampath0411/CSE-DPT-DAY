@@ -80,7 +80,11 @@ export default async function RootLayout({
           shape="line"
           layer="front"
         >
-          <SiteChrome site={site} student={student}>
+          <SiteChrome
+            site={site}
+            student={student}
+            maintenance={content.controls.maintenanceMode}
+          >
             {children}
           </SiteChrome>
         </ClickSpark>

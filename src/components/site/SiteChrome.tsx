@@ -10,22 +10,58 @@ import type { Student } from "@/lib/students";
 export default function SiteChrome({
   site,
   student,
+  maintenance,
   children,
 }: {
   site: SiteSettings;
   student: Student | null;
+  maintenance?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const bare =
+  const isStaffPortal =
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/organizer" ||
-    pathname.startsWith("/organizer/") ||
+    pathname.startsWith("/organizer/");
+  const bare =
+    isStaffPortal ||
     pathname === "/certificates" ||
     pathname.startsWith("/certificates/") ||
     pathname === "/certificate" ||
     pathname.startsWith("/certificate/");
+
+  if (maintenance && !isStaffPortal) {
+    return (
+      <main className="maintenance-screen">
+        <div className="maintenance-inner">
+          <div className="maintenance-brand">
+            <span className="maintenance-mark" aria-hidden="true">
+              27
+            </span>
+            <div>
+              <b>{site.name}</b>
+              <small>{site.tagline}</small>
+            </div>
+          </div>
+
+          <div className="maintenance-panel">
+            <span className="maintenance-kicker">Maintenance mode</span>
+            <h1>Under maintenance</h1>
+            <p className="maintenance-lead">We&apos;ll be back soon.</p>
+            <p className="maintenance-copy">
+              The {site.name} website is getting a quick update. Please check back in a
+              little while.
+            </p>
+          </div>
+
+          <p className="maintenance-foot">
+            {site.name} / {site.dates}
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   if (bare) {
     return <>{children}</>;

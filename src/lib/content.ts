@@ -200,6 +200,10 @@ export function normalizeContent(raw: unknown): SiteContent {
       ? (source.controls as Partial<SiteControls>)
       : {};
   const controls: SiteControls = {
+    maintenanceMode:
+      typeof rawControls.maintenanceMode === "boolean"
+        ? rawControls.maintenanceMode
+        : defaultControls.maintenanceMode,
     registrationsPaused:
       typeof rawControls.registrationsPaused === "boolean"
         ? rawControls.registrationsPaused

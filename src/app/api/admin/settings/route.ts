@@ -25,6 +25,10 @@ export async function PUT(req: NextRequest) {
   try {
     const content = await getContentStrict();
     const next: SiteControls = {
+      maintenanceMode:
+        typeof body.maintenanceMode === "boolean"
+          ? body.maintenanceMode
+          : content.controls.maintenanceMode,
       registrationsPaused:
         typeof body.registrationsPaused === "boolean"
           ? body.registrationsPaused

@@ -13,6 +13,11 @@ const controlCopy: {
   hint: string;
 }[] = [
   {
+    key: "maintenanceMode",
+    label: "Maintenance mode",
+    hint: "Shows an Under maintenance / We'll be back soon page to every public visitor. Admin and organizer portals stay reachable so you can switch it off again.",
+  },
+  {
     key: "registrationsPaused",
     label: "Pause registrations",
     hint: "Temporarily stops new sign-ups on every event. Existing passes, pass lookup and check-in keep working. Event pages show Registrations paused instead of the form.",
@@ -174,8 +179,9 @@ export default function SettingsPanel({
           <div>
             <h1>Site switches</h1>
             <p>
-              Admin-only controls for registration availability, public counts and student
-              certificate downloads. Changes go live as soon as you save.
+              Admin-only controls for maintenance mode, registration availability, public
+              counts and student certificate downloads. Changes go live as soon as you
+              save.
             </p>
           </div>
           <button
@@ -210,6 +216,8 @@ export default function SettingsPanel({
         </div>
         <p className="staff-panel-note">
           Currently on the public site:{" "}
+          <b>{content.controls.maintenanceMode ? "maintenance mode on (public site hidden)" : "live"}</b>
+          ,{" "}
           <b>{content.controls.registrationsPaused ? "registrations paused" : "registrations open"}</b>
           , counts {content.controls.showCounts ? "shown" : "hidden"}, certificates{" "}
           {content.controls.certificatesReleased ? "released to students" : "not released yet"}.

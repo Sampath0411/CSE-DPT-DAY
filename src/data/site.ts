@@ -739,12 +739,14 @@ export const defaultCertificate: CertificateSettings = {
 };
 
 export interface SiteControls {
+  maintenanceMode: boolean;
   registrationsPaused: boolean;
   showCounts: boolean;
   certificatesReleased: boolean;
 }
 
 export const defaultControls: SiteControls = {
+  maintenanceMode: false,
   registrationsPaused: false,
   showCounts: true,
   certificatesReleased: false,
