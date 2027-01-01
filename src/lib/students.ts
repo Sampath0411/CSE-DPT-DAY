@@ -20,6 +20,8 @@ export interface Student {
   phone: string;
   email: string;
   year: string;
+  feePaid: boolean;
+  feePaidAt: string | null;
   createdAt: string;
 }
 
@@ -30,6 +32,8 @@ interface StudentRow {
   phone: string;
   email: string;
   year: string;
+  fee_paid?: boolean;
+  fee_paid_at?: string | null;
   created_at: string;
   password_hash?: string;
 }
@@ -42,6 +46,8 @@ export function toStudent(row: StudentRow): Student {
     phone: row.phone,
     email: row.email,
     year: row.year,
+    feePaid: Boolean(row.fee_paid),
+    feePaidAt: row.fee_paid_at ?? null,
     createdAt: row.created_at,
   };
 }
@@ -174,7 +180,7 @@ export async function createStudent(values: CleanStudentSignup): Promise<CreateS
       year: values.year,
       password_hash: passwordHash,
     })
-    .select("id, full_name, reg_number, phone, email, year, created_at")
+    .select("id, full_name, reg_number, phone, email, year, fee_paid, fee_paid_at, created_at")
     .single();
 
   if (error) {
@@ -210,7 +216,7 @@ export async function findStudentByEmail(
   if (!supabase) throw new Error("Supabase is not configured.");
   const { data, error } = await supabase
     .from("students")
-    .select("id, full_name, reg_number, phone, email, year, created_at, password_hash")
+    .select("id, full_name, reg_number, phone, email, year, fee_paid, fee_paid_at, created_at, password_hash")
     .eq("email", normalizeEmail(email))
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -261,7 +267,7 @@ async function studentForToken(token: string | undefined): Promise<Student | nul
     const { data, error } = await supabase
       .from("student_sessions")
       .select(
-        "student_id, expires_at, student:student_id(id, full_name, reg_number, phone, email, year, created_at)",
+        "student_id, expires_at, student:student_id(id, full_name, reg_number, phone, email, year, fee_paid, fee_paid_at, created_at)",
       )
       .eq("token_hash", await hashSessionToken(token))
       .gt("expires_at", new Date().toISOString())
@@ -308,4 +314,45 @@ export function clearStudentSessionCookie(res: NextResponse, req: NextRequest) {
     path: "/",
     maxAge: 0,
   });
+}
+
+/** All student accounts for the admin-only Students panel. */
+export async function listStudents(): Promise<Student[]> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const students: Student[] = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from("students")
+      .select("id, full_name, reg_number, phone, email, year, fee_paid, fee_paid_at, created_at")
+      .order("created_at", { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as StudentRow[];
+    for (const row of rows) students.push(toStudent(row));
+    if (rows.length < pageSize) break;
+  }
+  return students;
+}
+
+/** Marks a student's fee as paid or unpaid. Called by admin-only routes. */
+export async function setStudentFeePaid(
+  id: string,
+  feePaid: boolean,
+): Promise<Student | null> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const { data, error } = await supabase
+    .from("students")
+    .update({
+      fee_paid: feePaid,
+      fee_paid_at: feePaid ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .select("id, full_name, reg_number, phone, email, year, fee_paid, fee_paid_at, created_at")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? toStudent(data as StudentRow) : null;
 }

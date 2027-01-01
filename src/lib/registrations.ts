@@ -228,6 +228,14 @@ export async function createRegistration(values: InsertValues): Promise<CreateRe
     const message = error?.message ?? "";
     // Raised by the registrations_event_rules trigger while holding an
     // advisory lock on the event, so concurrent requests cannot overbook.
+    if (/FEE_NOT_PAID/.test(message)) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Please pay the fee amount at the registration desk before registering.",
+        field: "fee",
+      };
+    }
     if (/EVENT_FULL/.test(message)) {
       return { ok: false, status: 409, error: `${event.name} is full. No seats are left.` };
     }

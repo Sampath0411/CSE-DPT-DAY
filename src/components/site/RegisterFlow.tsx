@@ -437,6 +437,54 @@ export default function RegisterFlow({
     );
   }
 
+  if (!student.feePaid) {
+    const feeEvent =
+      requestedEvent && availabilityBySlug[requestedEvent.slug]?.isOpen
+        ? requestedEvent
+        : null;
+    return (
+      <div className="register-form-card fee-gate-card">
+        <div className="form-head">
+          <div>
+            <span className="fee-gate-kicker">Fee pending</span>
+            <h2>Please pay the fee amount</h2>
+            <p>
+              Your account is not marked as fee paid yet. Pay at the registration desk
+              {feeEvent ? ` (${feeEvent.name} fee: ${feeEvent.fee})` : ""} and ask the
+              admin to mark your fee as paid. Registration opens here as soon as your fee
+              is marked.
+            </p>
+          </div>
+        </div>
+
+        <div className="fee-gate-events">
+          <span className="fee-gate-title">Event fee amounts</span>
+          <div className="fee-gate-list">
+            {openEvents.map((item) => (
+              <div
+                key={item.slug}
+                className={feeEvent && feeEvent.slug === item.slug ? "active" : ""}
+              >
+                <span>{item.name}</span>
+                <b>{item.fee}</b>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="register-success-actions">
+          <Link href="/profile" className="btn btn-coral btn-sm">
+            Open my profile
+            <ArrowUpRight size={15} />
+          </Link>
+          <Link href="/events" className="btn btn-ghost btn-sm">
+            Browse events
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const availability = event ? availabilityBySlug[event.slug] : undefined;
 
   return (

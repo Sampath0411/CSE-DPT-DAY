@@ -7937,3 +7937,122 @@ a.announcement-text:hover {
     font-size: 0.8rem;
   }
 }
+
+/* ---------- Student fee gate (admin marks fee before registration) ---------- */
+.fee-gate-card {
+  border-color: rgba(255, 91, 53, 0.32);
+}
+
+.fee-gate-kicker {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: var(--coral);
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.fee-gate-events {
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line-dark);
+}
+
+.fee-gate-title {
+  display: block;
+  margin-bottom: 12px;
+  color: rgba(243, 237, 223, 0.62);
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.fee-gate-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fee-gate-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-dark-soft);
+  border-radius: 12px;
+  background: rgba(243, 237, 223, 0.03);
+  font-size: 0.84rem;
+  color: rgba(243, 237, 223, 0.72);
+}
+
+.fee-gate-list > div.active {
+  border-color: rgba(255, 91, 53, 0.4);
+  background: rgba(255, 91, 53, 0.08);
+  color: var(--cream);
+}
+
+.fee-gate-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fee-gate-list b {
+  flex-shrink: 0;
+  color: var(--coral);
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+}
+
+.fee-gate-card .register-success-actions {
+  margin-top: 20px;
+}
+
+.fee-status-pending {
+  color: var(--coral) !important;
+}
+
+.fee-status-paid {
+  color: #7ee2a8 !important;
+}
+
+.profile-fee-notice {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 91, 53, 0.34);
+  border-radius: 16px;
+  background: rgba(255, 91, 53, 0.09);
+  color: rgba(243, 237, 223, 0.72);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.profile-fee-notice strong {
+  color: var(--coral);
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.98rem;
+}
+
+.student-fee-line {
+  margin-top: 6px;
+  color: var(--coral);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.admin-event-row .admin-event-actions .btn.btn-sm {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .fee-gate-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

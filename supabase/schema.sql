@@ -53,9 +53,16 @@ create table if not exists public.students (
   email text not null,
   year text not null,
   password_hash text not null,
+  fee_paid boolean not null default false,
+  fee_paid_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.students
+  add column if not exists fee_paid boolean not null default false;
+alter table public.students
+  add column if not exists fee_paid_at timestamptz;
 
 create unique index if not exists students_email_lower_idx
   on public.students (lower(email));
@@ -130,6 +137,15 @@ declare
   paused boolean;
   taken bigint;
 begin
+  if new.student_id is not null then
+    if not exists (
+      select 1 from public.students s
+      where s.id = new.student_id and s.fee_paid
+    ) then
+      raise exception 'FEE_NOT_PAID' using errcode = 'P0001';
+    end if;
+  end if;
+
   perform pg_advisory_xact_lock(hashtext('registration:' || new.event_slug));
 
   select c.data into doc from public.content c where c.key = 'content';

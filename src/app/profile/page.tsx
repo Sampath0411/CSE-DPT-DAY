@@ -97,10 +97,25 @@ export default async function ProfilePage() {
                 <b>{student.year}</b>
               </div>
               <div>
+                <span>Fee status</span>
+                <b className={student.feePaid ? "fee-status-paid" : "fee-status-pending"}>
+                  {student.feePaid ? "Fee paid" : "Please pay the fee amount"}
+                </b>
+              </div>
+              <div>
                 <span>Account created</span>
                 <b>{formatMemberSince(student.createdAt)}</b>
               </div>
             </div>
+            {!student.feePaid && (
+              <div className="profile-fee-notice" role="status">
+                <strong>Please pay the fee amount</strong>
+                <span>
+                  Pay at the registration desk and ask the admin to mark your fee as paid.
+                  Event registration opens as soon as your fee is marked.
+                </span>
+              </div>
+            )}
             <div className="profile-details-note">
               <strong>{registrations.length}</strong>{" "}
               {registrations.length === 1 ? "event registration" : "event registrations"}

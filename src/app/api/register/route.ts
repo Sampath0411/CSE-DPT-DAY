@@ -73,6 +73,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Choose an event to register for." }, { status: 404 });
   }
 
+  // Students can only register once the main admin marks their fee as paid.
+  // Staff walk-in registrations at the desk are handled separately.
+  if (student && !student.feePaid) {
+    return NextResponse.json(
+      {
+        error: `Please pay the fee amount (${event.fee}) at the registration desk before registering for ${event.name}.`,
+        feeRequired: true,
+        fee: event.fee,
+        event: event.name,
+      },
+      { status: 403 },
+    );
+  }
+
   const validated = validateRegistrationInput(
     {
       eventSlug,
