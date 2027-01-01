@@ -1,4 +1,4 @@
-const ITERATIONS = 100_000;
+const ITERATIONS = 210_000;
 const KEY_LENGTH = 32;
 
 function toBase64(bytes: Uint8Array) {
@@ -60,7 +60,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
     const [scheme, iterationsRaw, saltRaw, hashRaw] = stored.split("$");
     if (scheme !== "pbkdf2") return false;
     const iterations = Number(iterationsRaw);
-    if (!Number.isInteger(iterations) || iterations < 10_000 || iterations > 100_000) return false;
+    if (!Number.isInteger(iterations) || iterations < 10_000 || iterations > 1_000_000) return false;
     const salt = fromBase64(saltRaw);
     const expected = fromBase64(hashRaw);
     const actual = await derive(password, salt, iterations);

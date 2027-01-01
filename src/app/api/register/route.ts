@@ -4,12 +4,12 @@ import { validateRegistrationInput } from "@/lib/registration-rules";
 import { createRegistration } from "@/lib/registrations";
 import { getContentStrict } from "@/lib/content";
 import { logActivity } from "@/lib/activity";
-import { clientIp, createMemoryRateLimit, isCrossSiteRequest } from "@/lib/rate-limit";
+import { clientIp, isCrossSiteRequest } from "@/lib/rate-limit";
+import { allowRate } from "@/lib/durable-limit";
 
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 64_000;
-const limiter = createMemoryRateLimit({ windowMs: 10 * 60 * 1000, max: 150 });
 
 export async function POST(req: NextRequest) {
   if (isCrossSiteRequest(req)) {
@@ -19,14 +19,14 @@ export async function POST(req: NextRequest) {
   // Staff can use the same endpoint for walk-in registrations at the desk.
   const staff = await getStaffFromRequest(req);
 
-  const rateKey = `reg:ip:${clientIp(req)}`;
-  if (limiter.isLimited(rateKey)) {
+  const ip = clientIp(req);
+  const ipAllowed = await allowRate(`register:ip:${ip}`, 10 * 60 * 1000, 60);
+  if (!ipAllowed) {
     return NextResponse.json(
       { error: "Too many registration attempts. Wait a few minutes and try again." },
       { status: 429 },
     );
   }
-  limiter.record(rateKey);
 
   let raw: string;
   try {
@@ -93,10 +93,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: first, errors: validated.errors }, { status: 400 });
   }
 
-  const result = await createRegistration({
-    ...validated.value,
-    studentId: null,
-  });
+  if (!staff) {
+    const [emailAllowed, regnoAllowed] = await Promise.all([
+      allowRate(`register:email:${validated.value.email}`, 60 * 60 * 1000, 5),
+      allowRate(`register:regno:${validated.value.regNumber}`, 60 * 60 * 1000, 5),
+    ]);
+    if (!emailAllowed || !regnoAllowed) {
+      return NextResponse.json(
+        { error: "Too many registrations for these details. Try again later." },
+        { status: 429 },
+      );
+    }
+  }
+
+  const result = await createRegistration(validated.value);
   if (!result.ok) {
     return NextResponse.json(
       { error: result.error, field: result.field },

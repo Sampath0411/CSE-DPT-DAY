@@ -1,27 +1,27 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getRegistrationByCode, normalizePassCode } from "@/lib/registrations";
 import { getContentStrict } from "@/lib/content";
+import { getSupabase } from "@/lib/supabase";
 import { logActivity } from "@/lib/activity";
-import { clientIp, createMemoryRateLimit, isCrossSiteRequest } from "@/lib/rate-limit";
+import { clientIp, isCrossSiteRequest } from "@/lib/rate-limit";
+import { allowRate } from "@/lib/durable-limit";
 
 export const dynamic = "force-dynamic";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
-const limiter = createMemoryRateLimit({ windowMs: 10 * 60 * 1000, max: 60 });
 
 /** Public team invite link join: adds a teammate without needing an account. */
 export async function POST(req: NextRequest) {
   if (isCrossSiteRequest(req)) {
     return NextResponse.json({ error: "Request blocked." }, { status: 403 });
   }
-  const ipKey = `team-join:${clientIp(req)}`;
-  if (limiter.isLimited(ipKey)) {
+  const ipAllowed = await allowRate(`team-join:ip:${clientIp(req)}`, 10 * 60 * 1000, 30);
+  if (!ipAllowed) {
     return NextResponse.json(
       { error: "Too many join attempts. Wait a few minutes and try again." },
       { status: 429 },
     );
   }
-  limiter.record(ipKey);
 
   let body: Record<string, unknown>;
   try {
@@ -36,6 +36,13 @@ export async function POST(req: NextRequest) {
   const code = normalizePassCode(String(body.code ?? ""));
   if (!/^CSE27-[A-Z0-9]{4,10}$/.test(code)) {
     return NextResponse.json({ error: "Invalid team invite link." }, { status: 400 });
+  }
+  const codeAllowed = await allowRate(`team-join:code:${code}`, 10 * 60 * 1000, 15);
+  if (!codeAllowed) {
+    return NextResponse.json(
+      { error: "This invite link is getting too many attempts. Wait a few minutes and try again." },
+      { status: 429 },
+    );
   }
 
   const name = String(body.name ?? "").trim().replace(/\s+/g, " ");
@@ -94,17 +101,44 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const nextTeammates = [...current, { name, email }];
+  let nextTeammates: { name: string; email: string }[] | null = null;
   try {
-    const { getSupabase } = await import("@/lib/supabase");
     const supabase = getSupabase();
     if (!supabase) throw new Error("missing supabase");
-    const { error } = await supabase
-      .from("registrations")
-      .update({ teammates: nextTeammates })
-      .eq("id", registration.id);
+    // Lock the registration row and re-check duplicates/capacity atomically so
+    // simultaneous joins cannot overwrite each other or overfill the team.
+    const { data, error } = await supabase.rpc("join_team_teammate", {
+      p_registration_id: registration.id,
+      p_name: name,
+      p_email: email,
+      p_max_teammates: maxTeammates,
+    });
     if (error) throw new Error(error.message);
+    const result = (data ?? {}) as {
+      status?: string;
+      teammates?: { name: string; email: string }[];
+    };
+    if (result.status === "duplicate") {
+      return NextResponse.json({ error: "This email is already on the team." }, { status: 409 });
+    }
+    if (result.status === "full") {
+      return NextResponse.json(
+        { error: `This team is full (${teamMax} members including the team leader).` },
+        { status: 409 },
+      );
+    }
+    if (result.status === "not_found") {
+      return NextResponse.json({ error: "Team invite not found." }, { status: 404 });
+    }
+    if (result.status !== "ok" || !Array.isArray(result.teammates)) {
+      throw new Error("unexpected join result");
+    }
+    nextTeammates = result.teammates;
   } catch {
+    return NextResponse.json({ error: "Could not join the team. Please try again." }, { status: 500 });
+  }
+
+  if (!nextTeammates) {
     return NextResponse.json({ error: "Could not join the team. Please try again." }, { status: 500 });
   }
 

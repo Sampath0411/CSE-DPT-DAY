@@ -8,10 +8,13 @@ Live: https://cse-dpt.pages.dev
 
 - Public home, events listing, event detail, schedule, Wall of Fame, core team, FAQ, sponsors and arena sections.
 - Dark public site and dark staff portals, with coral as the primary accent.
-- Student registration with a QR pass, public pass lookup and printable certificate.
+- Public registration with no student account: a QR pass is issued on submit, its code works immediately, and passes are delivered on WhatsApp from the admin QR desk.
+- Team events show an invite link (`/join/[code]`) so teammates can join until `teamMax` is reached.
+- Public pass lookup (`/pass`), public certificate verification (`/verify`), printable certificate and admin-only event-day live notice.
 - Separate staff portals: `/admin` for the main admin and `/organizer` for organizers.
 - Content editor for site text, announcement banner, events, schedule, Wall of Fame, core team, FAQ, sponsors, arenas, section copy, certificate text and site switches.
-- Registration desk with search, event/status filters, check-in, CSV export and bulk certificate printing.
+- Registration desk with search, event/status filters, check-in, QR scanner (camera, uploaded QR image or manual pass code), CSV export and bulk certificate printing.
+- Admin-only Activity tab showing an audit log of registrations, check-ins, settings changes, content saves, QR sends and staff changes.
 - Admin-only QR pass sender: one combined WhatsApp message per phone number covering every event/pass for that number, QR image via Web Share API on phones, desktop fallback with caption, `wa.me` chat link, PNG download and Mark as sent.
 
 ## Requirements
@@ -43,7 +46,11 @@ If the Supabase host resolves incorrectly on your local network, fix DNS for tha
 ## Staff accounts and permissions
 
 - The main admin is created on the first `/admin` login when the `staff` table is empty, using `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_NAME`.
-- Passwords are stored as PBKDF2 hashes. Session tokens live in the `sessions` table, are peppered with `ADMIN_SECRET` and are set as HTTP-only cookies.
+- Passwords are stored as PBKDF2-SHA256 hashes (210,000 iterations for new hashes; older 100,000-iteration hashes still verify). Session tokens live in the `sessions` table, are peppered with `ADMIN_SECRET` and are set as HTTP-only cookies.
+- Login, public registration, team join and pass/certificate lookups use durable fixed-window rate limits stored in Supabase (`rate_limits` table + `hit_rate_limit` function), so limits hold across Worker isolates. Keys are hashed before storage.
+- Public pass codes are 8 characters (`CSE27-XXXXXXXX`, 40 bits); legacy 6-character codes still resolve. Lookup pages are `noindex` and throttled per IP.
+- Team joins are applied atomically by the `join_team_teammate` database function so parallel joins cannot overwrite teammates or exceed `teamMax`.
+- The legacy `students` and `student_sessions` tables and `registrations.student_id` column have been removed.
 - Organizers sign in at `/organizer`. The main admin signs in at `/admin`; organizer accounts are rejected on the admin portal and vice versa.
 - Disabling an organizer or resetting their password ends all their sessions.
 
@@ -58,6 +65,7 @@ If the Supabase host resolves incorrectly on your local network, fix DNS for tha
 | Reset content to defaults | Yes | No |
 | Send / mark QR passes as sent | Yes | No |
 | Delete registrations | Yes | No |
+| View activity log | Yes | No |
 
 Content saves from either portal preserve the admin-only site switches.
 
@@ -74,8 +82,8 @@ Fields are all mandatory: event, full name, registration number, phone number, e
 
 ## Passes, certificates and QR sending
 
-- Each registration gets a unique `CSE27-XXXXXX` pass code and QR image.
-- `/pass` looks up a pass by code; `/pass/[code]` shows the participant, event, QR image and PNG download.
+- Each registration gets a unique `CSE27-XXXXXXXX` pass code and QR image (older registrations keep their 6-character codes).
+- `/pass` looks up a pass by code; `/pass/[code]` shows the participant, event, QR image and PNG download. Team passes also show the invite link and joined teammates.
 - Certificates can be printed individually at `/certificate/[code]` and in bulk at `/certificates?event=<slug>` (one landscape A4 sheet per registration). Bulk sheets require staff login.
 - Student certificate downloads stay gated until the admin turns on "Release certificates to students".
 - The admin QR sender groups pending passes by normalized 10-digit phone number. One combined image and caption covers every pass for that phone number. Mark as sent records the send and updates the desk badges.

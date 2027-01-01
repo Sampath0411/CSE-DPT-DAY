@@ -14,16 +14,13 @@ import {
 } from "@/lib/staff";
 import {
   clientIp,
-  createMemoryRateLimit,
   crossSiteBlocked,
   isCrossSiteRequest,
   readJsonBody,
 } from "@/lib/rate-limit";
+import { allowRate } from "@/lib/durable-limit";
 
 export const dynamic = "force-dynamic";
-
-const perIp = createMemoryRateLimit({ windowMs: 10 * 60 * 1000, max: 60 });
-const perAccount = createMemoryRateLimit({ windowMs: 5 * 60 * 1000, max: 12 });
 
 // Valid PBKDF2 hash that matches no real password. Unknown usernames still pay
 // the full key derivation cost, so timing cannot reveal whether an account exists.
@@ -52,9 +49,12 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = clientIp(req);
-  const ipKey = `staff-ip:${ip}`;
-  const accountKey = `staff-user:${ip}:${username}`;
-  if (perIp.isLimited(ipKey) || perAccount.isLimited(accountKey)) {
+  const [ipAllowed, accountAllowed, pairAllowed] = await Promise.all([
+    allowRate(`login:ip:${ip}`, 10 * 60 * 1000, 60),
+    allowRate(`login:user:${username}`, 15 * 60 * 1000, 30),
+    allowRate(`login:pair:${ip}:${username}`, 5 * 60 * 1000, 12),
+  ]);
+  if (!ipAllowed || !accountAllowed || !pairAllowed) {
     return NextResponse.json(
       { error: "Too many attempts. Wait five minutes and try again." },
       { status: 429 },
@@ -66,8 +66,6 @@ export async function POST(req: NextRequest) {
     const row = await findStaffByUsername(username);
     const valid = await verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
     if (!row || !valid) {
-      perIp.record(ipKey);
-      perAccount.record(accountKey);
       return NextResponse.json({ error: "Wrong username or password." }, { status: 401 });
     }
     if (!row.active) {
@@ -89,7 +87,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    perAccount.reset(accountKey);
     const token = await createSession(row.id);
     await updateLastLogin(row.id);
 

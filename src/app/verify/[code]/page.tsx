@@ -47,13 +47,16 @@ export default async function VerifyCodePage({
         {valid && registration && event ? (
           <div className="verify-card">
             <span className="verify-badge ok">
-              <ShieldCheck size={15} /> Certificate verified
+              <ShieldCheck size={15} /> {released ? "Certificate verified" : "Registered participant"}
             </span>
             <span className="verify-kicker">{content.site.name} / Certificate check</span>
             <h1>{registration.fullName}</h1>
             <p className="verify-copy">
-              This certificate belongs to a registered participant of{" "}
+              This pass code belongs to a registered participant of{" "}
               <b>{event.name}</b> at {content.site.name} ({content.site.dates}).
+              {released
+                ? " The participation certificate has been released."
+                : " The participation certificate has not been released yet."}
             </p>
             <div className="verify-grid">
               <div>
