@@ -3945,9 +3945,10 @@ a.timeline-title:hover {
   gap: 10px;
   width: 100%;
   min-height: 42px;
-  padding: 0 12px;
-  border-radius: 9px;
-  border: 1px solid transparent;
+  padding: 0 12px 0 14px;
+  border-radius: 0;
+  border: 0;
+  border-left: 2px solid transparent;
   background: transparent;
   color: rgba(243, 237, 223, 0.72);
   font-size: 13px;
@@ -3960,6 +3961,11 @@ a.timeline-title:hover {
     border-color 0.2s ease;
 }
 
+.admin-tabs button:focus-visible {
+  outline: 1px solid rgba(243, 237, 223, 0.55);
+  outline-offset: -1px;
+}
+
 .admin-tabs button svg {
   flex-shrink: 0;
   opacity: 0.72;
@@ -3967,7 +3973,6 @@ a.timeline-title:hover {
 
 .admin-tabs button:hover {
   background: rgba(243, 237, 223, 0.055);
-  border-color: transparent;
   color: var(--cream);
 }
 
@@ -3976,15 +3981,15 @@ a.timeline-title:hover {
 }
 
 .admin-tabs button.active {
-  background: var(--coral);
-  color: var(--ink);
-  border-color: var(--coral);
+  background: rgba(255, 91, 53, 0.1);
+  color: var(--coral);
+  border-left-color: var(--coral);
   font-weight: 700;
 }
 
 .admin-tabs button.active:hover {
-  background: var(--coral);
-  color: var(--ink);
+  background: rgba(255, 91, 53, 0.14);
+  color: var(--coral);
 }
 
 .admin-tabs button.active svg {
@@ -4012,7 +4017,7 @@ a.timeline-title:hover {
 
 .admin-tabs button.active .admin-tab-count {
   background: transparent;
-  color: rgba(8, 9, 11, 0.68);
+  color: rgba(255, 91, 53, 0.82);
 }
 
 .admin-alert {
@@ -4505,8 +4510,8 @@ a.timeline-title:hover {
     flex: 0 0 auto;
     width: auto;
     min-height: 38px;
-    padding: 0 11px;
-    border-radius: 8px;
+    padding: 0 11px 0 12px;
+    border-radius: 0;
     white-space: nowrap;
   }
 
