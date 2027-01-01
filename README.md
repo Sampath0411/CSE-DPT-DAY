@@ -2,7 +2,7 @@
 
 Next.js 16 + React 19 site for CSE 2K27 (Department of CS&SE, AUCE), deployed on Cloudflare Workers as `cse-dpt`. Content, staff accounts, sessions and registrations live in Supabase. The public site is fully dark; printable certificate paper stays light by design.
 
-Live: https://cse-dpt.sampathlox.workers.dev
+Live: https://cse-dpt.pages.dev
 
 ## Features
 
@@ -109,6 +109,12 @@ npx wrangler secret put ADMIN_USERNAME
 npx wrangler secret put ADMIN_NAME
 
 npm run deploy     # OpenNext build + deploy to cse-dpt
+```
+
+The public link is the Cloudflare Pages project `cse-dpt` at https://cse-dpt.pages.dev. Its `pages-proxy/_worker.js` forwards every request (including cookies, redirects and previews) to the `cse-dpt` Worker, so the visitor-facing hostname never shows the account subdomain. Redeploy it after Worker changes only if the proxy code changes:
+
+```bash
+npx wrangler pages deploy pages-proxy --project-name cse-dpt --branch main
 ```
 
 `src/lib/env.ts` reads secrets from `process.env` first and then from the Cloudflare Worker bindings, so the same code works under `next dev`, `next start` and Workers.
