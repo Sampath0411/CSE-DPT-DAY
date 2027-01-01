@@ -70,6 +70,7 @@ export default function Footer({ site }: { site: SiteSettings }) {
               <li><Link href="/#team">Core Team</Link></li>
               <li><Link href="/#faq">FAQ</Link></li>
               <li><Link href="/pass">Find your pass</Link></li>
+              <li><Link href="/verify">Verify certificate</Link></li>
               <li><Link href="/admin">Admin</Link></li>
             </ul>
           </div>

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { deleteOrganizer, updateOrganizer } from "@/lib/staff";
+import { logActivity } from "@/lib/activity";
 import {
   crossSiteBlocked,
   isCrossSiteRequest,
@@ -43,6 +44,12 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   const result = await updateOrganizer(id, patch);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  await logActivity(
+    guard.staff,
+    patch.password ? "Reset organizer password" : "Updated organizer",
+    `${result.staff.name} (@${result.staff.username})`,
+    patch.active === false ? "disabled" : patch.active === true ? "enabled" : "",
+  );
   return NextResponse.json({ ok: true, staff: result.staff });
 }
 
@@ -56,5 +63,6 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   }
   const result = await deleteOrganizer(id);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  await logActivity(guard.staff, "Deleted organizer", id, "");
   return NextResponse.json({ ok: true });
 }

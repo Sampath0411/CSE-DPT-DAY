@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { markQrSent } from "@/lib/registrations";
+import { logActivity } from "@/lib/activity";
 import { crossSiteBlocked, isCrossSiteRequest, readJsonBody } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const updated = await markQrSent(ids, via);
+    await logActivity(staff, "Marked QR sent", `${updated} pass${updated === 1 ? "" : "es"}`, `via ${via}`);
     return NextResponse.json({ ok: true, updated });
   } catch {
     return NextResponse.json({ error: "Could not record the QR send." }, { status: 500 });

@@ -7,6 +7,7 @@ import {
   unauthorized,
 } from "@/lib/auth";
 import { updateAdminAccount } from "@/lib/staff";
+import { logActivity } from "@/lib/activity";
 import {
   crossSiteBlocked,
   isCrossSiteRequest,
@@ -43,5 +44,11 @@ export async function PUT(req: NextRequest) {
       console.error("session revoke failed:", error);
     }
   }
+  await logActivity(
+    staff,
+    "Updated admin account",
+    `${result.staff.name} (@${result.staff.username})`,
+    newPassword ? "password changed" : "details changed",
+  );
   return NextResponse.json({ ok: true, staff: result.staff });
 }

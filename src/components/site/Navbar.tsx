@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Megaphone, Menu, UserRound, X } from "lucide-react";
+import { ArrowUpRight, Megaphone, Menu, Ticket, X } from "lucide-react";
 import Magnet from "@/components/reactbits/Magnet/Magnet";
 import type { SiteSettings } from "@/data/site";
-import type { Student } from "@/lib/students";
 
 const links = [
   { label: "Home", href: "/" },
@@ -19,16 +18,30 @@ const links = [
 
 export default function Navbar({
   site,
-  student,
+  liveNotice,
 }: {
   site: SiteSettings;
-  student: Student | null;
+  liveNotice?: { enabled: boolean; text: string; updatedAt: string };
 }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const showBanner = Boolean(site.announcementEnabled && site.announcementText.trim());
+  const showLiveNotice = Boolean(liveNotice?.enabled && liveNotice.text.trim());
   const announcementHref = site.announcementHref.trim();
+
+  function noticeTime(iso: string) {
+    if (!iso) return "";
+    try {
+      return new Date(iso).toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return "";
+    }
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -86,7 +99,9 @@ export default function Navbar({
         </div>
       )}
 
-      <header className={`site-nav ${showBanner ? "has-banner" : ""}`}>
+      <header
+        className={`site-nav ${showBanner ? "has-banner" : ""} ${showLiveNotice ? "has-live-notice" : ""}`}
+      >
         <div className={`nav-pill ${scrolled ? "scrolled" : ""}`}>
           <Link href="/" className="brand" aria-label={`${site.name} home`}>
             <span className="brand-mark" aria-hidden="true">
@@ -115,12 +130,9 @@ export default function Navbar({
               <i />
               {site.dates}
             </span>
-            <Link
-              href={student ? "/profile" : "/login"}
-              className={`nav-account ${student ? "active" : ""}`}
-            >
-              <UserRound size={14} aria-hidden="true" />
-              <span>{student ? "My profile" : "Student login"}</span>
+            <Link href="/pass" className="nav-account">
+              <Ticket size={14} aria-hidden="true" />
+              <span>Find pass</span>
             </Link>
             <Magnet padding={36} magnetStrength={1.4} wrapperClassName="nav-cta-wrap">
               <Link href="/register" className="btn btn-coral btn-sm">
@@ -139,6 +151,21 @@ export default function Navbar({
             </button>
           </div>
         </div>
+
+        {showLiveNotice && liveNotice ? (
+          <div className="live-notice-bar" role="status" aria-live="polite">
+            <span className="live-notice-tag">
+              <span className="live-notice-dot" aria-hidden="true" />
+              Live update
+            </span>
+            <p>{liveNotice.text}</p>
+            {noticeTime(liveNotice.updatedAt) ? (
+              <time dateTime={liveNotice.updatedAt}>
+                {noticeTime(liveNotice.updatedAt)}
+              </time>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
       <div className={`mobile-menu ${open ? "open" : ""}`} aria-hidden={!open}>
@@ -148,11 +175,11 @@ export default function Navbar({
               {link.label}
             </Link>
           ))}
-          <Link href={student ? "/profile" : "/login"} onClick={closeMenu}>
-            {student ? "My profile" : "Student login"}
-          </Link>
           <Link href="/pass" onClick={closeMenu}>
             Find your pass
+          </Link>
+          <Link href="/verify" onClick={closeMenu}>
+            Verify certificate
           </Link>
         </nav>
         <Link href="/register" className="btn btn-coral btn-lg" onClick={closeMenu}>

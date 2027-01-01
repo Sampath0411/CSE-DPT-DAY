@@ -2,10 +2,17 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Plus,
+  RotateCcw,
+  Share2,
+  Trash2,
+} from "lucide-react";
 import PassQr from "@/components/site/PassQr";
-import StudentAuthPanel from "@/components/site/StudentAuthPanel";
 import { downloadDataUrl, passUrl, useQrDataUrl } from "@/components/site/useQr";
 import type { FestEvent } from "@/data/site";
 import {
@@ -18,7 +25,6 @@ import {
   type RegistrationInput,
 } from "@/lib/registration-rules";
 import type { Registration } from "@/lib/registrations";
-import type { Student } from "@/lib/students";
 
 interface RegisterFlowProps {
   events: FestEvent[];
@@ -27,7 +33,6 @@ interface RegisterFlowProps {
   showCounts: boolean;
   siteName: string;
   dates: string;
-  student: Student | null;
 }
 
 interface FormState {
@@ -64,12 +69,27 @@ function SuccessPass({
   onAnother: () => void;
 }) {
   const [url, setUrl] = useState("");
+  const [inviteUrl, setInviteUrl] = useState("");
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     setUrl(passUrl(registration.passCode));
+    setInviteUrl(`${window.location.origin}/join/${registration.passCode}`);
   }, [registration.passCode]);
   const qrData = useQrDataUrl(url, 720);
   const firstName = registration.fullName.split(" ")[0];
   const eventName = event?.name ?? registration.eventSlug;
+  const teamEvent = Boolean(event && (Number(event.teamMax) || 1) > 1);
+  const inviteText = `Join our team ${registration.teamName} for ${eventName} at ${siteName}: ${inviteUrl}`;
+
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   return (
     <div className="register-form-card register-success">
@@ -140,10 +160,40 @@ function SuccessPass({
       </div>
 
       <p className="register-saved-note">
-        Your pass is saved to your student profile. Show the QR at the registration
-        desk when you arrive. You can open or reprint it anytime from your profile or
-        the pass page.
+        Your pass is ready. Show this QR at the registration desk when you arrive. The
+        fest team will also send your QR pass on WhatsApp to your registered number.
       </p>
+
+      {teamEvent && registration.teamName ? (
+        <div className="team-invite-box">
+          <div>
+            <span className="team-invite-label">Team invite link</span>
+            <p>
+              Share this link so teammates can add themselves to {registration.teamName}{" "}
+              without creating an account.
+            </p>
+          </div>
+          <div className="team-invite-row">
+            <code>{inviteUrl || `/join/${registration.passCode}`}</code>
+            <button
+              type="button"
+              className="admin-icon-btn"
+              onClick={() => void copyInvite()}
+            >
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              {copied ? "Copied" : "Copy link"}
+            </button>
+            <a
+              className="admin-icon-btn"
+              href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Share2 size={14} /> WhatsApp
+            </a>
+          </div>
+        </div>
+      ) : null}
 
       <div className="register-success-actions">
         <Link
@@ -153,8 +203,8 @@ function SuccessPass({
           Open my pass
           <ArrowUpRight size={15} />
         </Link>
-        <Link href="/profile" className="btn btn-ghost btn-sm">
-          View in my profile
+        <Link href="/pass" className="btn btn-ghost btn-sm">
+          Find my pass
           <ArrowUpRight size={15} />
         </Link>
         <button
@@ -185,9 +235,7 @@ export default function RegisterFlow({
   showCounts,
   siteName,
   dates,
-  student,
 }: RegisterFlowProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const requested = searchParams.get("event") ?? "";
   const controls = { registrationsPaused: paused };
@@ -210,42 +258,11 @@ export default function RegisterFlow({
     openEvents.find((item) => item.slug === requested)?.slug ?? openEvents[0]?.slug ?? "";
 
   const [slug, setSlug] = useState(initialSlug);
-  const [form, setForm] = useState<FormState>(() =>
-    student
-      ? {
-          fullName: student.fullName,
-          regNumber: student.regNumber,
-          phone: student.phone,
-          email: student.email,
-          year: student.year,
-          teamName: "",
-          teammates: [],
-        }
-      : emptyForm,
-  );
+  const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [ticket, setTicket] = useState<Registration | null>(null);
-
-  const studentId = student?.id ?? "";
-  const studentFullName = student?.fullName ?? "";
-  const studentRegNumber = student?.regNumber ?? "";
-  const studentPhone = student?.phone ?? "";
-  const studentEmail = student?.email ?? "";
-  const studentYear = student?.year ?? "";
-
-  useEffect(() => {
-    if (!studentId) return;
-    setForm((prev) => ({
-      ...prev,
-      fullName: studentFullName,
-      regNumber: studentRegNumber,
-      phone: studentPhone,
-      email: studentEmail,
-      year: studentYear,
-    }));
-  }, [studentId, studentFullName, studentRegNumber, studentPhone, studentEmail, studentYear]);
 
   const event = openEvents.find((item) => item.slug === slug) ?? openEvents[0];
 
@@ -269,7 +286,10 @@ export default function RegisterFlow({
   const isTeamEvent = teamMax > 1;
   const maxTeammates = Math.max(0, teamMax - 1);
 
-  const update = (field: "teamName", value: string) => {
+  const updateField = (
+    field: "fullName" | "regNumber" | "phone" | "email" | "year" | "teamName",
+    value: string,
+  ) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => {
@@ -427,64 +447,6 @@ export default function RegisterFlow({
     );
   }
 
-  if (!student) {
-    return (
-      <StudentAuthPanel
-        initialMode="signup"
-        intro="Create your student account or log in to register. Your account keeps your details, events, QR passes and certificates in one profile."
-        onSuccess={() => router.refresh()}
-      />
-    );
-  }
-
-  if (!student.feePaid) {
-    const feeEvent =
-      requestedEvent && availabilityBySlug[requestedEvent.slug]?.isOpen
-        ? requestedEvent
-        : null;
-    return (
-      <div className="register-form-card fee-gate-card">
-        <div className="form-head">
-          <div>
-            <span className="fee-gate-kicker">Fee pending</span>
-            <h2>Please pay the fee amount</h2>
-            <p>
-              Your account is not marked as fee paid yet. Pay at the registration desk
-              {feeEvent ? ` (${feeEvent.name} fee: ${feeEvent.fee})` : ""} and ask the
-              admin to mark your fee as paid. Registration opens here as soon as your fee
-              is marked.
-            </p>
-          </div>
-        </div>
-
-        <div className="fee-gate-events">
-          <span className="fee-gate-title">Event fee amounts</span>
-          <div className="fee-gate-list">
-            {openEvents.map((item) => (
-              <div
-                key={item.slug}
-                className={feeEvent && feeEvent.slug === item.slug ? "active" : ""}
-              >
-                <span>{item.name}</span>
-                <b>{item.fee}</b>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="register-success-actions">
-          <Link href="/profile" className="btn btn-coral btn-sm">
-            Open my profile
-            <ArrowUpRight size={15} />
-          </Link>
-          <Link href="/events" className="btn btn-ghost btn-sm">
-            Browse events
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   const availability = event ? availabilityBySlug[event.slug] : undefined;
 
   return (
@@ -493,8 +455,8 @@ export default function RegisterFlow({
         <div>
           <h2>Register for an event</h2>
           <p>
-            Signed in as <b>{student.fullName}</b>. These details come from your student
-            account and are saved on every pass you book.
+            Fill your details and pick an event. No account needed. Your QR pass will be
+            sent on WhatsApp and is also shown right after you register.
           </p>
         </div>
       </div>
@@ -546,10 +508,13 @@ export default function RegisterFlow({
             name="fullName"
             type="text"
             autoComplete="name"
+            placeholder="Your full name"
             value={form.fullName}
-            readOnly
-            aria-readonly="true"
+            onChange={(e) => updateField("fullName", e.target.value)}
+            aria-invalid={Boolean(errors.fullName)}
+            required
           />
+          {errors.fullName ? <small className="field-error">{errors.fullName}</small> : null}
         </div>
 
         <div className="form-field">
@@ -559,10 +524,13 @@ export default function RegisterFlow({
             name="regNumber"
             type="text"
             autoCapitalize="characters"
+            placeholder="College registration number"
             value={form.regNumber}
-            readOnly
-            aria-readonly="true"
+            onChange={(e) => updateField("regNumber", e.target.value)}
+            aria-invalid={Boolean(errors.regNumber)}
+            required
           />
+          {errors.regNumber ? <small className="field-error">{errors.regNumber}</small> : null}
         </div>
 
         <div className="form-field">
@@ -572,10 +540,13 @@ export default function RegisterFlow({
             name="email"
             type="email"
             autoComplete="email"
+            placeholder="you@example.com"
             value={form.email}
-            readOnly
-            aria-readonly="true"
+            onChange={(e) => updateField("email", e.target.value)}
+            aria-invalid={Boolean(errors.email)}
+            required
           />
+          {errors.email ? <small className="field-error">{errors.email}</small> : null}
         </div>
 
         <div className="form-field">
@@ -585,28 +556,40 @@ export default function RegisterFlow({
             name="phone"
             type="tel"
             autoComplete="tel"
+            placeholder="10-digit mobile number"
             value={form.phone}
-            readOnly
-            aria-readonly="true"
+            onChange={(e) => updateField("phone", e.target.value)}
+            aria-invalid={Boolean(errors.phone)}
+            required
           />
+          {errors.phone ? <small className="field-error">{errors.phone}</small> : null}
         </div>
 
         <div className="form-field">
           <label htmlFor="year">Year of study</label>
-          <select id="year" name="year" value={form.year} disabled aria-readonly="true">
+          <select
+            id="year"
+            name="year"
+            value={form.year}
+            onChange={(e) => updateField("year", e.target.value)}
+            aria-invalid={Boolean(errors.year)}
+            required
+          >
+            <option value="">Select year</option>
             {YEAR_OPTIONS.map((year) => (
               <option key={year} value={year}>
                 {year}
               </option>
             ))}
           </select>
+          {errors.year ? <small className="field-error">{errors.year}</small> : null}
         </div>
 
         <div className="form-field full">
           <small className="form-hint">
-            Using your student account details.{" "}
-            <Link href="/profile">Open my profile</Link> to see your events, QR passes
-            and certificates.
+            One registration per student per event. Your QR pass will be sent on WhatsApp
+            to this number, and you can also open it from{" "}
+            <Link href="/pass">Find your pass</Link>.
           </small>
         </div>
 
@@ -620,7 +603,7 @@ export default function RegisterFlow({
                 type="text"
                 placeholder="e.g. Null Pointers"
                 value={form.teamName}
-                onChange={(e) => update("teamName", e.target.value)}
+                onChange={(e) => updateField("teamName", e.target.value)}
                 aria-invalid={Boolean(errors.teamName)}
                 required
               />
@@ -629,7 +612,8 @@ export default function RegisterFlow({
               ) : (
                 <small className="form-hint">
                   {event.teamSize}. You can add up to {maxTeammates} teammate
-                  {maxTeammates === 1 ? "" : "s"} now, or share their names at the desk.
+                  {maxTeammates === 1 ? "" : "s"} now, or share your team invite link
+                  after registering so they can join themselves.
                 </small>
               )}
             </div>
@@ -679,7 +663,8 @@ export default function RegisterFlow({
               {errors.teammates && <small className="field-error">{errors.teammates}</small>}
               {form.teammates.length === 0 && (
                 <small className="form-hint">
-                  Solo sign-up for now is fine if you do not have the full team yet.
+                  Solo sign-up for now is fine. You can also invite teammates with a link
+                  after registering.
                 </small>
               )}
             </div>
@@ -705,8 +690,8 @@ export default function RegisterFlow({
         </button>
       </div>
       <p className="register-form-foot">
-        Signed in as {student.email}. <Link href="/profile">My profile</Link> /{" "}
-        <Link href="/pass">Find your pass</Link>. Fest dates: {dates}.
+        Need to reopen your pass later? <Link href="/pass">Find your pass</Link>. Fest
+        dates: {dates}.
       </p>
     </form>
   );

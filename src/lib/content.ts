@@ -216,6 +216,15 @@ export function normalizeContent(raw: unknown): SiteContent {
       typeof rawControls.certificatesReleased === "boolean"
         ? rawControls.certificatesReleased
         : defaultControls.certificatesReleased,
+    liveNoticeEnabled:
+      typeof rawControls.liveNoticeEnabled === "boolean"
+        ? rawControls.liveNoticeEnabled
+        : defaultControls.liveNoticeEnabled,
+    liveNoticeText: asString(rawControls.liveNoticeText, defaultControls.liveNoticeText).slice(0, 500),
+    liveNoticeUpdatedAt: asString(
+      rawControls.liveNoticeUpdatedAt,
+      defaultControls.liveNoticeUpdatedAt,
+    ),
   };
 
   return {

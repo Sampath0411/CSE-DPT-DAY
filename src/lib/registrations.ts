@@ -304,10 +304,15 @@ export async function markQrSent(ids: string[], via: string): Promise<number> {
   return data?.length ?? 0;
 }
 
-export async function deleteRegistration(id: string): Promise<boolean> {
+export async function deleteRegistration(id: string): Promise<Registration | null> {
   const supabase = getSupabase();
   if (!supabase) throw new Error("Supabase is not configured on this server.");
-  const { data, error } = await supabase.from("registrations").delete().eq("id", id).select("id");
+  const { data, error } = await supabase
+    .from("registrations")
+    .delete()
+    .eq("id", id)
+    .select("*")
+    .maybeSingle();
   if (error) throw new Error(error.message);
-  return (data?.length ?? 0) > 0;
+  return data ? mapRegistration(data as RegistrationRow) : null;
 }

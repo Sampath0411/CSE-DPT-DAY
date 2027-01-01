@@ -5,17 +5,22 @@ import { usePathname } from "next/navigation";
 import Navbar from "@/components/site/Navbar";
 import Footer from "@/components/site/Footer";
 import type { SiteSettings } from "@/data/site";
-import type { Student } from "@/lib/students";
+
+interface LiveNotice {
+  enabled: boolean;
+  text: string;
+  updatedAt: string;
+}
 
 export default function SiteChrome({
   site,
-  student,
   maintenance,
+  liveNotice,
   children,
 }: {
   site: SiteSettings;
-  student: Student | null;
   maintenance?: boolean;
+  liveNotice?: LiveNotice;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -72,7 +77,7 @@ export default function SiteChrome({
 
   return (
     <>
-      <Navbar site={site} student={student} />
+      <Navbar site={site} liveNotice={liveNotice} />
       <main>{children}</main>
       <Footer site={site} />
     </>

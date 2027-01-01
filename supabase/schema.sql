@@ -201,3 +201,20 @@ revoke all on table public.sessions from anon, authenticated;
 revoke all on table public.students from anon, authenticated;
 revoke all on table public.student_sessions from anon, authenticated;
 revoke all on table public.registrations from anon, authenticated;
+
+-- 7. Admin activity log -------------------------------------------------------
+create table if not exists public.activity_log (
+  id uuid primary key default gen_random_uuid(),
+  actor_name text not null,
+  actor_username text not null,
+  actor_role text not null,
+  action text not null,
+  target text not null default '',
+  detail text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists activity_log_created_idx on public.activity_log (created_at desc);
+
+alter table public.activity_log enable row level security;
+revoke all on table public.activity_log from anon, authenticated;

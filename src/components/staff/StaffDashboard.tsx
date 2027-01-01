@@ -9,7 +9,7 @@ import {
   ClipboardList,
   Clock3,
   ExternalLink,
-  GraduationCap,
+  History,
   House,
   LogOut,
   Megaphone,
@@ -26,7 +26,7 @@ import type { Staff, StaffRole } from "@/lib/auth";
 import type { Registration } from "@/lib/registrations";
 import ContentEditor, { type ContentTab } from "@/components/staff/ContentEditor";
 import RegistrationsPanel from "@/components/staff/RegistrationsPanel";
-import StudentsPanel from "@/components/staff/StudentsPanel";
+import ActivityPanel from "@/components/staff/ActivityPanel";
 import OrganizersPanel from "@/components/staff/OrganizersPanel";
 import SettingsPanel from "@/components/staff/SettingsPanel";
 
@@ -36,7 +36,7 @@ interface SessionInfo {
   available: boolean;
 }
 
-type Tab = ContentTab | "registrations" | "students" | "organizers" | "settings";
+type Tab = ContentTab | "registrations" | "activity" | "organizers" | "settings";
 
 interface TabDef {
   id: Tab;
@@ -431,7 +431,7 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
       icon: ClipboardList,
       count: registrations.length,
     },
-    { id: "students", label: "Students", icon: GraduationCap, adminOnly: true },
+    { id: "activity", label: "Activity", icon: History, adminOnly: true },
     { id: "organizers", label: "Organizers", icon: UserCog, adminOnly: true },
     { id: "settings", label: "Settings", icon: SlidersHorizontal, adminOnly: true },
   ];
@@ -539,8 +539,8 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
                   setRegistrations((prev) => prev.filter((item) => item.id !== id))
                 }
               />
-            ) : tab === "students" && isAdminPortal ? (
-              <StudentsPanel onStatus={setStatus} />
+            ) : tab === "activity" && isAdminPortal ? (
+              <ActivityPanel />
             ) : tab === "organizers" && isAdminPortal ? (
               <OrganizersPanel onStatus={setStatus} />
             ) : tab === "settings" && isAdminPortal ? (
@@ -561,7 +561,7 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
               />
             ) : (
               <ContentEditor
-                tab={tab === "students" || tab === "organizers" || tab === "settings" ? null : tab}
+                tab={tab === "activity" || tab === "organizers" || tab === "settings" ? null : tab}
                 content={content}
                 saving={saving}
                 onSave={persist}

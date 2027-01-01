@@ -4,6 +4,7 @@ import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { getContentStrict, saveContent } from "@/lib/content";
 import { MAX_CONTENT_BYTES, validateContentPayload } from "@/lib/content-validation";
 import { crossSiteBlocked, isCrossSiteRequest } from "@/lib/rate-limit";
+import { logActivity } from "@/lib/activity";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,7 @@ export async function PUT(req: NextRequest) {
     // the shared content editor. Preserve them for every role.
     validated.content.controls = existing.controls;
     await saveContent(validated.content);
+    await logActivity(staff, "Updated site content", "Site content", "");
   } catch {
     return NextResponse.json(
       { error: "Could not save content. Check the Supabase connection and try again." },

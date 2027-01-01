@@ -7,11 +7,23 @@ import type { Staff } from "@/lib/auth";
 
 type Status = { kind: "ok" | "error"; text: string } | null;
 
+type BoolControlKey =
+  | "maintenanceMode"
+  | "registrationsPaused"
+  | "showCounts"
+  | "certificatesReleased"
+  | "liveNoticeEnabled";
+
 const controlCopy: {
-  key: keyof SiteControls;
+  key: BoolControlKey;
   label: string;
   hint: string;
 }[] = [
+  {
+    key: "liveNoticeEnabled",
+    label: "Show event-day live notice",
+    hint: "Shows the live notice below the navbar on every public page. Use it for venue changes, delays or urgent updates during the fest.",
+  },
   {
     key: "maintenanceMode",
     label: "Maintenance mode",
@@ -64,6 +76,10 @@ export default function SettingsPanel({
 
   async function saveControls() {
     onStatus(null);
+    if (controls.liveNoticeEnabled && !controls.liveNoticeText.trim()) {
+      onStatus({ kind: "error", text: "Write the live notice text before turning it on." });
+      return;
+    }
     setSavingControls(true);
     try {
       const res = await fetch("/api/admin/settings", {
@@ -179,9 +195,9 @@ export default function SettingsPanel({
           <div>
             <h1>Site switches</h1>
             <p>
-              Admin-only controls for maintenance mode, registration availability, public
-              counts and student certificate downloads. Changes go live as soon as you
-              save.
+              Admin-only controls for live notices, maintenance mode, registration
+              availability, public counts and student certificate downloads. Changes go
+              live as soon as you save.
             </p>
           </div>
           <button
@@ -214,13 +230,42 @@ export default function SettingsPanel({
             </label>
           ))}
         </div>
+
+        <div className="live-notice-editor">
+          <label htmlFor="live-notice-text">Live notice text</label>
+          <textarea
+            id="live-notice-text"
+            rows={3}
+            maxLength={300}
+            value={controls.liveNoticeText}
+            onChange={(e) =>
+              setControls({ ...controls, liveNoticeText: e.target.value })
+            }
+            placeholder="Example: Hackathon moved to Lab 3. Reporting at 10:00 AM."
+          />
+          <small>
+            Up to 300 characters. Shown with a Live update label and timestamp on public
+            pages when the switch is on.
+            {controls.liveNoticeUpdatedAt
+              ? ` Last updated: ${new Date(controls.liveNoticeUpdatedAt).toLocaleString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}.`
+              : ""}
+          </small>
+        </div>
+
         <p className="staff-panel-note">
           Currently on the public site:{" "}
           <b>{content.controls.maintenanceMode ? "maintenance mode on (public site hidden)" : "live"}</b>
           ,{" "}
           <b>{content.controls.registrationsPaused ? "registrations paused" : "registrations open"}</b>
           , counts {content.controls.showCounts ? "shown" : "hidden"}, certificates{" "}
-          {content.controls.certificatesReleased ? "released to students" : "not released yet"}.
+          {content.controls.certificatesReleased ? "released to students" : "not released yet"},
+          live notice {content.controls.liveNoticeEnabled ? "on" : "off"}.
         </p>
       </section>
 

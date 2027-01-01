@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { createOrganizer, listStaff } from "@/lib/staff";
+import { logActivity } from "@/lib/activity";
 import {
   crossSiteBlocked,
   isCrossSiteRequest,
@@ -41,5 +42,11 @@ export async function POST(req: NextRequest) {
     password: String(body.password ?? ""),
   });
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  await logActivity(
+    guard.staff,
+    "Created organizer",
+    `${result.staff.name} (@${result.staff.username})`,
+    "",
+  );
   return NextResponse.json({ ok: true, staff: result.staff }, { status: 201 });
 }

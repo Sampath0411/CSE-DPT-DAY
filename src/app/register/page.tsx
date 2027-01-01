@@ -5,22 +5,17 @@ import { ChevronRight } from "lucide-react";
 import RegisterFlow from "@/components/site/RegisterFlow";
 import { getContent } from "@/lib/content";
 import { getRegistrationCounts } from "@/lib/registrations";
-import { getStudentFromCookies } from "@/lib/students";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Register",
   description:
-    "Create your CSE 2K27 student account, pick an event and get your QR pass in your profile.",
+    "Pick a CSE 2K27 event, register with your details and get your QR pass on WhatsApp.",
 };
 
 export default async function RegisterPage() {
-  const [content, counts, student] = await Promise.all([
-    getContent(),
-    getRegistrationCounts(),
-    getStudentFromCookies(),
-  ]);
+  const [content, counts] = await Promise.all([getContent(), getRegistrationCounts()]);
   const { site, events, controls } = content;
 
   return (
@@ -44,8 +39,8 @@ export default async function RegisterPage() {
             <h1 className="register-title">Register</h1>
           </div>
           <p className="register-copy">
-            Create your student account or log in, then pick an event to get your QR pass.
-            Your details, events, QR passes and certificates stay together in your profile.
+            No account needed. Fill your details, pick an event and register. Your QR pass
+            will be sent to your WhatsApp number and is also shown right after you sign up.
           </p>
         </header>
 
@@ -70,7 +65,6 @@ export default async function RegisterPage() {
                 showCounts={controls.showCounts}
                 siteName={site.name}
                 dates={site.dates}
-                student={student}
               />
             </Suspense>
           </div>
@@ -82,32 +76,31 @@ export default async function RegisterPage() {
                 <li>
                   <b>01</b>
                   <span>
-                    Create your student account with your name, registration number,
-                    email, phone number and year of study.
+                    Fill your name, registration number, email, phone number and year of
+                    study. No account is needed.
                   </span>
                 </li>
                 <li>
                   <b>02</b>
                   <span>
-                    Choose the event you want to enter. Team events ask for a team
-                    name and optional teammates.
+                    Choose the event you want to enter. Team events ask for a team name
+                    and optional teammates, with an invite link for more teammates.
                   </span>
                 </li>
                 <li>
                   <b>03</b>
                   <span>
-                    Get your QR pass instantly. Your events, passes and certificates
-                    stay in your profile.
+                    Get your pass code instantly. The fest team sends your QR pass on
+                    WhatsApp, and you can reopen it anytime from Find your pass.
                   </span>
                 </li>
               </ol>
             </div>
 
             <div className="register-aside-note">
-              <strong>Already have an account?</strong>{" "}
-              <Link href="/login?next=/register">Log in</Link> or open{" "}
-              <Link href="/profile">My profile</Link> to see your details, events, QR
-              passes and certificates. Questions?{" "}
+              <strong>Already registered?</strong>{" "}
+              <Link href="/pass">Find your pass</Link> with your pass code to reopen your
+              QR pass and certificate. Questions?{" "}
               <a href={`mailto:${site.email}`}>{site.email}</a>
             </div>
           </aside>

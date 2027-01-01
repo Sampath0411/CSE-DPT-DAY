@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { deleteRegistration, setCheckedIn } from "@/lib/registrations";
+import { logActivity } from "@/lib/activity";
 import { crossSiteBlocked, isCrossSiteRequest, readJsonBody } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,12 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     if (!registration) {
       return NextResponse.json({ error: "Registration not found." }, { status: 404 });
     }
+    await logActivity(
+      staff,
+      body.checkedIn ? "Checked in" : "Undo check-in",
+      `${registration.fullName} / ${registration.passCode}`,
+      registration.eventSlug,
+    );
     return NextResponse.json({ ok: true, registration });
   } catch {
     return NextResponse.json({ error: "Could not update check-in." }, { status: 500 });
@@ -54,6 +61,12 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     if (!deleted) {
       return NextResponse.json({ error: "Registration not found." }, { status: 404 });
     }
+    await logActivity(
+      staff,
+      "Deleted registration",
+      `${deleted.fullName} / ${deleted.passCode}`,
+      deleted.eventSlug,
+    );
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Could not delete the registration." }, { status: 500 });

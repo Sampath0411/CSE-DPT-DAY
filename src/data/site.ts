@@ -743,6 +743,9 @@ export interface SiteControls {
   registrationsPaused: boolean;
   showCounts: boolean;
   certificatesReleased: boolean;
+  liveNoticeEnabled: boolean;
+  liveNoticeText: string;
+  liveNoticeUpdatedAt: string;
 }
 
 export const defaultControls: SiteControls = {
@@ -750,6 +753,9 @@ export const defaultControls: SiteControls = {
   registrationsPaused: false,
   showCounts: true,
   certificatesReleased: false,
+  liveNoticeEnabled: false,
+  liveNoticeText: "",
+  liveNoticeUpdatedAt: "",
 };
 
 export interface SiteContent {

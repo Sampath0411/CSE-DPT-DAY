@@ -8,7 +8,6 @@ import "./globals.css";
 import SiteChrome from "@/components/site/SiteChrome";
 import ClickSpark from "@/components/reactbits/ClickSpark/ClickSpark";
 import { getContent } from "@/lib/content";
-import { getStudentFromCookies } from "@/lib/students";
 
 export const dynamic = "force-dynamic";
 
@@ -61,8 +60,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [content, student] = await Promise.all([getContent(), getStudentFromCookies()]);
-  const { site } = content;
+  const content = await getContent();
+  const { site, controls } = content;
 
   return (
     <html
@@ -82,8 +81,12 @@ export default async function RootLayout({
         >
           <SiteChrome
             site={site}
-            student={student}
-            maintenance={content.controls.maintenanceMode}
+            maintenance={controls.maintenanceMode}
+            liveNotice={{
+              enabled: controls.liveNoticeEnabled,
+              text: controls.liveNoticeText,
+              updatedAt: controls.liveNoticeUpdatedAt,
+            }}
           >
             {children}
           </SiteChrome>

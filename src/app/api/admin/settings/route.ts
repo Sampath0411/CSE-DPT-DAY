@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { getContentStrict, saveContent } from "@/lib/content";
+import { logActivity } from "@/lib/activity";
 import type { SiteControls } from "@/data/site";
 import {
   crossSiteBlocked,
@@ -24,6 +25,29 @@ export async function PUT(req: NextRequest) {
 
   try {
     const content = await getContentStrict();
+    const nextText =
+      typeof body.liveNoticeText === "string"
+        ? body.liveNoticeText.trim()
+        : content.controls.liveNoticeText;
+    if (nextText.length > 300) {
+      return NextResponse.json(
+        { error: "Keep the live notice under 300 characters." },
+        { status: 400 },
+      );
+    }
+    const nextNoticeEnabled =
+      typeof body.liveNoticeEnabled === "boolean"
+        ? body.liveNoticeEnabled
+        : content.controls.liveNoticeEnabled;
+    if (nextNoticeEnabled && !nextText) {
+      return NextResponse.json(
+        { error: "Write the live notice text before turning it on." },
+        { status: 400 },
+      );
+    }
+    const noticeChanged =
+      nextText !== content.controls.liveNoticeText ||
+      (nextNoticeEnabled && !content.controls.liveNoticeEnabled);
     const next: SiteControls = {
       maintenanceMode:
         typeof body.maintenanceMode === "boolean"
@@ -39,9 +63,24 @@ export async function PUT(req: NextRequest) {
         typeof body.certificatesReleased === "boolean"
           ? body.certificatesReleased
           : content.controls.certificatesReleased,
+      liveNoticeEnabled: nextNoticeEnabled,
+      liveNoticeText: nextText,
+      liveNoticeUpdatedAt: noticeChanged
+        ? new Date().toISOString()
+        : content.controls.liveNoticeUpdatedAt,
     };
     content.controls = next;
     await saveContent(content);
+    await logActivity(
+      staff,
+      "Updated site switches",
+      "Site switches",
+      [
+        next.maintenanceMode ? "maintenance on" : "live",
+        next.registrationsPaused ? "registrations paused" : "registrations open",
+        next.liveNoticeEnabled ? "live notice on" : "live notice off",
+      ].join(", "),
+    );
     revalidatePath("/", "layout");
     return NextResponse.json({ ok: true, controls: next });
   } catch {

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { defaultContent, saveContent } from "@/lib/content";
 import { crossSiteBlocked, isCrossSiteRequest } from "@/lib/rate-limit";
+import { logActivity } from "@/lib/activity";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     const content = defaultContent();
     await saveContent(content);
+    await logActivity(staff, "Reset site content to defaults", "Site content", "");
     revalidatePath("/", "layout");
     return NextResponse.json({ ok: true, content });
   } catch {

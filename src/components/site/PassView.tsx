@@ -139,6 +139,15 @@ export default function PassView({
             <ArrowUpRight size={15} />
           </Link>
         )}
+        {registration.teamName ? (
+          <Link
+            href={`/join/${registration.passCode}`}
+            className="btn btn-ghost btn-sm"
+          >
+            Invite teammates
+            <ArrowUpRight size={15} />
+          </Link>
+        ) : null}
         <Link href="/register" className="btn btn-ghost btn-sm">
           Register for another event
           <ArrowUpRight size={15} />
