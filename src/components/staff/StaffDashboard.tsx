@@ -2,7 +2,24 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, LogOut, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Award,
+  CalendarDays,
+  ClipboardList,
+  Clock3,
+  ExternalLink,
+  House,
+  LogOut,
+  Megaphone,
+  MessageCircleQuestionMark,
+  SlidersHorizontal,
+  Trophy,
+  UserCog,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import type { SiteContent } from "@/data/site";
 import type { Staff, StaffRole } from "@/lib/auth";
 import type { Registration } from "@/lib/registrations";
@@ -24,6 +41,7 @@ type Tab = ContentTab | "registrations" | "organizers" | "settings";
 interface TabDef {
   id: Tab;
   label: string;
+  icon: LucideIcon;
   adminOnly?: boolean;
   count?: number;
 }
@@ -409,19 +427,25 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
   /* ---------- dashboard ---------- */
 
   const tabs: TabDef[] = [
-    { id: "site", label: "Site & banner" },
-    { id: "events", label: "Events", count: content.events.length },
-    { id: "schedule", label: "Schedule", count: content.schedule.length },
-    { id: "winners", label: "Wall of Fame", count: content.winners.length },
-    { id: "team", label: "Core Team", count: content.team.length },
-    { id: "faq", label: "FAQ", count: content.faqs.length },
-    { id: "extras", label: "Sponsors & copy" },
-    { id: "certificate", label: "Certificates" },
-    { id: "registrations", label: "Registrations", count: registrations.length },
-    { id: "organizers", label: "Organizers", adminOnly: true },
-    { id: "settings", label: "Settings", adminOnly: true },
+    { id: "site", label: "Site & banner", icon: House },
+    { id: "events", label: "Events", icon: CalendarDays, count: content.events.length },
+    { id: "schedule", label: "Schedule", icon: Clock3, count: content.schedule.length },
+    { id: "winners", label: "Wall of Fame", icon: Trophy, count: content.winners.length },
+    { id: "team", label: "Core Team", icon: Users, count: content.team.length },
+    { id: "faq", label: "FAQ", icon: MessageCircleQuestionMark, count: content.faqs.length },
+    { id: "extras", label: "Sponsors & copy", icon: Megaphone },
+    { id: "certificate", label: "Certificates", icon: Award },
+    {
+      id: "registrations",
+      label: "Registrations",
+      icon: ClipboardList,
+      count: registrations.length,
+    },
+    { id: "organizers", label: "Organizers", icon: UserCog, adminOnly: true },
+    { id: "settings", label: "Settings", icon: SlidersHorizontal, adminOnly: true },
   ];
   const visibleTabs = tabs.filter((item) => !item.adminOnly || isAdminPortal);
+  const activeTab = visibleTabs.find((item) => item.id === tab) ?? visibleTabs[0];
 
   function selectTab(next: Tab) {
     setTab(next);
@@ -430,9 +454,9 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
   }
 
   return (
-    <div className="admin-shell">
-      <div className="admin-wrap">
-        <header className="admin-top">
+    <div className="admin-shell admin-shell-workspace">
+      <div className="admin-frame">
+        <aside className="admin-sidebar">
           <div className="admin-brand">
             <span className="mark" aria-hidden="true">
               27
@@ -443,89 +467,116 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
               </strong>
               <span>
                 {activeStaff.role === "admin" ? "Main admin" : "Organizer"} / @
-                {activeStaff.username} / changes go live on save
+                {activeStaff.username}
               </span>
             </div>
           </div>
-          <div className="admin-top-actions">
-            <Link href="/" className="admin-link" target="_blank" rel="noreferrer">
-              View site <ExternalLink size={13} />
-            </Link>
-            <button type="button" className="admin-link" onClick={() => void handleLogout()}>
-              Log out <LogOut size={13} />
-            </button>
-          </div>
-        </header>
 
-        <div className="admin-tabs" role="tablist" aria-label="Dashboard sections">
-          {visibleTabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              className={tab === item.id ? "active" : ""}
-              onClick={() => selectTab(item.id)}
-            >
-              {item.label}
-              {typeof item.count === "number" && <span>{item.count}</span>}
-            </button>
-          ))}
+          <div className="admin-menu-caption">Menu</div>
+          <div
+            className="admin-tabs"
+            role="tablist"
+            aria-orientation="vertical"
+            aria-label="Dashboard sections"
+          >
+            {visibleTabs.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  className={tab === item.id ? "active" : ""}
+                  onClick={() => selectTab(item.id)}
+                >
+                  <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+                  <span className="admin-tab-label">{item.label}</span>
+                  {typeof item.count === "number" && (
+                    <span className="admin-tab-count">{item.count}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="admin-side-note">Changes go live as soon as you save.</p>
+        </aside>
+
+        <div className="admin-main">
+          <div className="admin-main-inner">
+            <header className="admin-top">
+              <div className="admin-top-title">
+                <span className="admin-top-kicker">
+                  {isAdminPortal ? "Admin dashboard" : "Organizer dashboard"}
+                </span>
+                <strong>{activeTab.label}</strong>
+              </div>
+              <div className="admin-top-actions">
+                <Link href="/" className="admin-link" target="_blank" rel="noreferrer">
+                  View site <ExternalLink size={13} />
+                </Link>
+                <button type="button" className="admin-link" onClick={() => void handleLogout()}>
+                  Log out <LogOut size={13} />
+                </button>
+              </div>
+            </header>
+
+            {status && (
+              <div className={`admin-alert ${status.kind}`} role="status">
+                <span>{status.text}</span>
+                <button type="button" onClick={() => setStatus(null)} aria-label="Dismiss">
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+
+            {tab === "registrations" ? (
+              <RegistrationsPanel
+                registrations={registrations}
+                content={content}
+                role={portal}
+                loading={regLoading}
+                error={regError}
+                onReload={loadRegistrations}
+                onLocalUpdate={(registration) =>
+                  setRegistrations((prev) =>
+                    prev.map((item) => (item.id === registration.id ? registration : item)),
+                  )
+                }
+                onLocalDelete={(id) =>
+                  setRegistrations((prev) => prev.filter((item) => item.id !== id))
+                }
+              />
+            ) : tab === "organizers" && isAdminPortal ? (
+              <OrganizersPanel onStatus={setStatus} />
+            ) : tab === "settings" && isAdminPortal ? (
+              <SettingsPanel
+                content={content}
+                staff={activeStaff}
+                onStatus={setStatus}
+                onControls={(controls) =>
+                  setContent((prev) => (prev ? { ...prev, controls } : prev))
+                }
+                onReset={(nextContent) => {
+                  setContent(nextContent);
+                  setTab("site");
+                }}
+                onStaffUpdated={(staff) =>
+                  setSession((prev) => (prev ? { ...prev, staff } : prev))
+                }
+              />
+            ) : (
+              <ContentEditor
+                tab={tab === "organizers" || tab === "settings" ? null : tab}
+                content={content}
+                saving={saving}
+                onSave={persist}
+                onError={(text) => setStatus(text ? { kind: "error", text } : null)}
+              />
+            )}
+          </div>
         </div>
-
-        {status && (
-          <div className={`admin-alert ${status.kind}`} role="status">
-            <span>{status.text}</span>
-            <button type="button" onClick={() => setStatus(null)} aria-label="Dismiss">
-              <X size={14} />
-            </button>
-          </div>
-        )}
-
-        {tab === "registrations" ? (
-          <RegistrationsPanel
-            registrations={registrations}
-            content={content}
-            role={portal}
-            loading={regLoading}
-            error={regError}
-            onReload={loadRegistrations}
-            onLocalUpdate={(registration) =>
-              setRegistrations((prev) =>
-                prev.map((item) => (item.id === registration.id ? registration : item)),
-              )
-            }
-            onLocalDelete={(id) =>
-              setRegistrations((prev) => prev.filter((item) => item.id !== id))
-            }
-          />
-        ) : tab === "organizers" && isAdminPortal ? (
-          <OrganizersPanel onStatus={setStatus} />
-        ) : tab === "settings" && isAdminPortal ? (
-          <SettingsPanel
-            content={content}
-            staff={activeStaff}
-            onStatus={setStatus}
-            onControls={(controls) =>
-              setContent((prev) => (prev ? { ...prev, controls } : prev))
-            }
-            onReset={(nextContent) => {
-              setContent(nextContent);
-              setTab("site");
-            }}
-            onStaffUpdated={(staff) =>
-              setSession((prev) => (prev ? { ...prev, staff } : prev))
-            }
-          />
-        ) : (
-          <ContentEditor
-            tab={tab === "organizers" || tab === "settings" ? null : tab}
-            content={content}
-            saving={saving}
-            onSave={persist}
-            onError={(text) => setStatus(text ? { kind: "error", text } : null)}
-          />
-        )}
       </div>
     </div>
   );
