@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Printer,
   RefreshCw,
+  ScanLine,
   Search,
   Trash2,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import type { StaffRole } from "@/lib/auth";
 import type { Registration } from "@/lib/registrations";
 import { formatPhone } from "@/lib/registration-rules";
 import QrSendModal from "@/components/staff/QrSendModal";
+import QrScanModal from "@/components/staff/QrScanModal";
 
 interface Props {
   registrations: Registration[];
@@ -66,6 +68,7 @@ export default function RegistrationsPanel({
   const [eventFilter, setEventFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [qrOpen, setQrOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -237,14 +240,25 @@ export default function RegistrationsPanel({
           <h1>Registrations desk</h1>
           <p>
             Every registration from the public form lands here live. Search by name, phone,
-            pass code or team, check students in at the desk, export the list, and print
-            certificates.{" "}
+            pass code or team, scan a pass QR to check students in at the desk, export the
+            list, and print certificates.{" "}
             {role === "admin"
               ? "Sending QR passes and deleting registrations are admin-only."
               : "Sending QR passes and deleting registrations are done by the main admin."}
           </p>
         </div>
         <div className="admin-editor-actions">
+          <button
+            type="button"
+            className="btn btn-coral btn-sm"
+            onClick={() => {
+              setScanOpen(true);
+              void onReload();
+            }}
+          >
+            <ScanLine size={15} />
+            Scan QR pass
+          </button>
           <button
             type="button"
             className="admin-link"
@@ -471,6 +485,15 @@ export default function RegistrationsPanel({
             })}
           </div>
         </>
+      )}
+
+      {scanOpen && (
+        <QrScanModal
+          registrations={registrations}
+          eventNames={eventNames}
+          onClose={() => setScanOpen(false)}
+          onUpdated={onLocalUpdate}
+        />
       )}
 
       {qrOpen && role === "admin" && (
