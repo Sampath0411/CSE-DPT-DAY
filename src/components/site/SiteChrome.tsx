@@ -5,12 +5,15 @@ import { usePathname } from "next/navigation";
 import Navbar from "@/components/site/Navbar";
 import Footer from "@/components/site/Footer";
 import type { SiteSettings } from "@/data/site";
+import type { Student } from "@/lib/students";
 
 export default function SiteChrome({
   site,
+  student,
   children,
 }: {
   site: SiteSettings;
+  student: Student | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -30,7 +33,7 @@ export default function SiteChrome({
 
   return (
     <>
-      <Navbar site={site} />
+      <Navbar site={site} student={student} />
       <main>{children}</main>
       <Footer site={site} />
     </>

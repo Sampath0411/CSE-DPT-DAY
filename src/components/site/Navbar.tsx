@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Megaphone, Menu, X } from "lucide-react";
+import { ArrowUpRight, Megaphone, Menu, UserRound, X } from "lucide-react";
 import Magnet from "@/components/reactbits/Magnet/Magnet";
 import type { SiteSettings } from "@/data/site";
+import type { Student } from "@/lib/students";
 
 const links = [
   { label: "Home", href: "/" },
@@ -16,7 +17,13 @@ const links = [
   { label: "FAQ", href: "/#faq" },
 ];
 
-export default function Navbar({ site }: { site: SiteSettings }) {
+export default function Navbar({
+  site,
+  student,
+}: {
+  site: SiteSettings;
+  student: Student | null;
+}) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -108,6 +115,13 @@ export default function Navbar({ site }: { site: SiteSettings }) {
               <i />
               {site.dates}
             </span>
+            <Link
+              href={student ? "/profile" : "/login"}
+              className={`nav-account ${student ? "active" : ""}`}
+            >
+              <UserRound size={14} aria-hidden="true" />
+              <span>{student ? "My profile" : "Student login"}</span>
+            </Link>
             <Magnet padding={36} magnetStrength={1.4} wrapperClassName="nav-cta-wrap">
               <Link href="/register" className="btn btn-coral btn-sm">
                 Get a pass
@@ -134,6 +148,9 @@ export default function Navbar({ site }: { site: SiteSettings }) {
               {link.label}
             </Link>
           ))}
+          <Link href={student ? "/profile" : "/login"} onClick={closeMenu}>
+            {student ? "My profile" : "Student login"}
+          </Link>
           <Link href="/pass" onClick={closeMenu}>
             Find your pass
           </Link>

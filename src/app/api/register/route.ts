@@ -1,13 +1,42 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getStaffFromRequest } from "@/lib/auth";
+import { getStudentFromRequest } from "@/lib/students";
 import { validateRegistrationInput } from "@/lib/registration-rules";
 import { createRegistration } from "@/lib/registrations";
 import { getContentStrict } from "@/lib/content";
+import { clientIp, createMemoryRateLimit, isCrossSiteRequest } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 64_000;
+const limiter = createMemoryRateLimit({ windowMs: 10 * 60 * 1000, max: 150 });
 
 export async function POST(req: NextRequest) {
+  if (isCrossSiteRequest(req)) {
+    return NextResponse.json({ error: "Request blocked." }, { status: 403 });
+  }
+
+  const student = await getStudentFromRequest(req);
+  const staff = student ? null : await getStaffFromRequest(req);
+  if (!student && !staff) {
+    return NextResponse.json(
+      {
+        error: "Create a student account or log in to register for events.",
+        authRequired: true,
+      },
+      { status: 401 },
+    );
+  }
+
+  const rateKey = student ? `reg:student:${student.id}` : `reg:ip:${clientIp(req)}`;
+  if (limiter.isLimited(rateKey)) {
+    return NextResponse.json(
+      { error: "Too many registration attempts. Wait a few minutes and try again." },
+      { status: 429 },
+    );
+  }
+  limiter.record(rateKey);
+
   let raw: string;
   try {
     raw = await req.text();
@@ -47,11 +76,13 @@ export async function POST(req: NextRequest) {
   const validated = validateRegistrationInput(
     {
       eventSlug,
-      fullName: String(body.fullName ?? body.name ?? ""),
-      regNumber: String(body.regNumber ?? ""),
-      phone: String(body.phone ?? ""),
-      email: String(body.email ?? ""),
-      year: String(body.year ?? ""),
+      // Student registrations always use the details saved on the account.
+      // Staff walk-in registrations still accept the submitted details.
+      fullName: student ? student.fullName : String(body.fullName ?? body.name ?? ""),
+      regNumber: student ? student.regNumber : String(body.regNumber ?? ""),
+      phone: student ? student.phone : String(body.phone ?? ""),
+      email: student ? student.email : String(body.email ?? ""),
+      year: student ? student.year : String(body.year ?? ""),
       teamName: String(body.teamName ?? body.team ?? ""),
       teammates: Array.isArray(body.teammates)
         ? (body.teammates as { name?: string; email?: string }[])
@@ -65,7 +96,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: first, errors: validated.errors }, { status: 400 });
   }
 
-  const result = await createRegistration(validated.value);
+  const result = await createRegistration({
+    ...validated.value,
+    studentId: student?.id ?? null,
+  });
   if (!result.ok) {
     return NextResponse.json(
       { error: result.error, field: result.field },

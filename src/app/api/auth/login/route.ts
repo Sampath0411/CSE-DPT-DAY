@@ -12,51 +12,30 @@ import {
   seedAdminIfNeeded,
   updateLastLogin,
 } from "@/lib/staff";
+import {
+  clientIp,
+  createMemoryRateLimit,
+  crossSiteBlocked,
+  isCrossSiteRequest,
+  readJsonBody,
+} from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-const WINDOW_MS = 5 * 60 * 1000;
-const MAX_ATTEMPTS = 10;
-const attempts = new Map<string, { count: number; resetAt: number }>();
+const perIp = createMemoryRateLimit({ windowMs: 10 * 60 * 1000, max: 60 });
+const perAccount = createMemoryRateLimit({ windowMs: 5 * 60 * 1000, max: 12 });
 
-function throttleKey(req: NextRequest, username: string) {
-  const ip =
-    req.headers.get("cf-connecting-ip") ||
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "local";
-  return `${ip}:${username}`;
-}
-
-function isThrottled(key: string) {
-  const entry = attempts.get(key);
-  if (!entry) return false;
-  if (Date.now() > entry.resetAt) {
-    attempts.delete(key);
-    return false;
-  }
-  return entry.count >= MAX_ATTEMPTS;
-}
-
-function recordFailure(key: string) {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry || now > entry.resetAt) {
-    attempts.set(key, { count: 1, resetAt: now + WINDOW_MS });
-  } else {
-    entry.count += 1;
-  }
-  if (attempts.size > 2000) {
-    for (const [k, v] of attempts) if (now > v.resetAt) attempts.delete(k);
-  }
-}
+// Valid PBKDF2 hash that matches no real password. Unknown usernames still pay
+// the full key derivation cost, so timing cannot reveal whether an account exists.
+const DUMMY_HASH =
+  "pbkdf2$100000$5rhq9HAahfppDXcw2SPsBg==$9/yMBpdtoqOXxW+X30xU94Cq6O22qz/+lDb94d/Eh80=";
 
 export async function POST(req: NextRequest) {
-  let body: { username?: unknown; password?: unknown; portal?: unknown } = {};
-  try {
-    body = await req.json();
-  } catch {
-    body = {};
-  }
+  if (isCrossSiteRequest(req)) return crossSiteBlocked();
+
+  const parsed = await readJsonBody(req, 8_000);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   const username = normalizeUsername(String(body.username ?? ""));
   const password = String(body.password ?? "");
@@ -72,8 +51,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const key = throttleKey(req, username);
-  if (isThrottled(key)) {
+  const ip = clientIp(req);
+  const ipKey = `staff-ip:${ip}`;
+  const accountKey = `staff-user:${ip}:${username}`;
+  if (perIp.isLimited(ipKey) || perAccount.isLimited(accountKey)) {
     return NextResponse.json(
       { error: "Too many attempts. Wait five minutes and try again." },
       { status: 429 },
@@ -83,14 +64,10 @@ export async function POST(req: NextRequest) {
   try {
     await seedAdminIfNeeded(username, password);
     const row = await findStaffByUsername(username);
-    if (!row) {
-      recordFailure(key);
-      return NextResponse.json({ error: "Wrong username or password." }, { status: 401 });
-    }
-
-    const valid = await verifyPassword(password, row.password_hash);
-    if (!valid) {
-      recordFailure(key);
+    const valid = await verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
+    if (!row || !valid) {
+      perIp.record(ipKey);
+      perAccount.record(accountKey);
       return NextResponse.json({ error: "Wrong username or password." }, { status: 401 });
     }
     if (!row.active) {
@@ -112,7 +89,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    attempts.delete(key);
+    perAccount.reset(accountKey);
     const token = await createSession(row.id);
     await updateLastLogin(row.id);
 

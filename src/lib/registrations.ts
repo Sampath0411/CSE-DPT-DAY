@@ -5,6 +5,7 @@ import { getEventAvailability } from "@/lib/registration-rules";
 
 export interface Registration {
   id: string;
+  studentId: string | null;
   eventSlug: string;
   passCode: string;
   fullName: string;
@@ -22,6 +23,7 @@ export interface Registration {
 
 interface RegistrationRow {
   id: string;
+  student_id?: string | null;
   event_slug: string;
   pass_code: string;
   full_name: string;
@@ -46,6 +48,7 @@ function mapRegistration(row: RegistrationRow): Registration {
     : [];
   return {
     id: row.id,
+    studentId: row.student_id ?? null,
     eventSlug: row.event_slug,
     passCode: row.pass_code,
     fullName: row.full_name,
@@ -117,6 +120,18 @@ export async function listRegistrations(): Promise<Registration[]> {
   return rows.map(mapRegistration);
 }
 
+export async function listRegistrationsByStudent(studentId: string): Promise<Registration[]> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Supabase is not configured on this server.");
+  const { data, error } = await supabase
+    .from("registrations")
+    .select("*")
+    .eq("student_id", studentId)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`Could not load your registrations: ${error.message}`);
+  return ((data ?? []) as RegistrationRow[]).map(mapRegistration);
+}
+
 export async function getRegistrationByCode(code: string): Promise<Registration | null> {
   const supabase = getSupabase();
   if (!supabase) return null;
@@ -148,6 +163,7 @@ interface InsertValues {
   year: string;
   teamName: string;
   teammates: { name: string; email: string }[];
+  studentId?: string | null;
 }
 
 /**
@@ -198,6 +214,7 @@ export async function createRegistration(values: InsertValues): Promise<CreateRe
         year: values.year,
         team_name: values.teamName || null,
         teammates: values.teammates,
+        student_id: values.studentId ?? null,
         created_at: now,
       })
       .select("*")
@@ -209,8 +226,23 @@ export async function createRegistration(values: InsertValues): Promise<CreateRe
 
     const code = (error as { code?: string } | null)?.code;
     const message = error?.message ?? "";
+    // Raised by the registrations_event_rules trigger while holding an
+    // advisory lock on the event, so concurrent requests cannot overbook.
+    if (/EVENT_FULL/.test(message)) {
+      return { ok: false, status: 409, error: `${event.name} is full. No seats are left.` };
+    }
+    if (/REGISTRATIONS_PAUSED/.test(message)) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Registrations are paused right now. Please check back soon.",
+      };
+    }
     if (code === "23505" || /duplicate key/i.test(message)) {
       if (/pass_code/i.test(message)) continue;
+      if (/student_id|registrations_event_student/i.test(message)) {
+        return { ok: false, status: 409, error: `You are already registered for ${event.name}.` };
+      }
       if (/email/i.test(message)) {
         return {
           ok: false,

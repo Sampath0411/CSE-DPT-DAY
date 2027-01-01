@@ -31,8 +31,6 @@ import SettingsPanel from "@/components/staff/SettingsPanel";
 interface SessionInfo {
   staff: Staff | null;
   needsSetup: boolean;
-  usingDefaultPassword: boolean;
-  seedUsername: string;
   available: boolean;
 }
 
@@ -74,16 +72,12 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
       setSession({
         staff: data.staff ?? null,
         needsSetup: Boolean(data.needsSetup),
-        usingDefaultPassword: Boolean(data.usingDefaultPassword),
-        seedUsername: data.seedUsername ?? "admin",
         available: Boolean(data.available),
       });
     } catch {
       setSession({
         staff: null,
         needsSetup: false,
-        usingDefaultPassword: false,
-        seedUsername: "admin",
         available: false,
       });
       setLoginError("Could not reach the server. Is the site running?");
@@ -199,7 +193,7 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
     setSession((prev) =>
       prev
         ? { ...prev, staff: null }
-        : { staff: null, needsSetup: false, usingDefaultPassword: false, seedUsername: "admin", available: true },
+        : { staff: null, needsSetup: false, available: true },
     );
     setContent(null);
     setContentError(null);
@@ -355,16 +349,9 @@ export default function StaffDashboard({ portal }: { portal: StaffRole }) {
 
             {isAdminPortal && session?.needsSetup && (
               <p className="admin-login-hint">
-                First-time setup: log in with the <code>ADMIN_USERNAME</code> (default{" "}
-                <code>{session.seedUsername}</code>) and <code>ADMIN_PASSWORD</code> set on
-                the server. That creates the main admin account. Change the username and
-                password later in Settings.
-              </p>
-            )}
-            {isAdminPortal && !session?.needsSetup && session?.usingDefaultPassword && (
-              <p className="admin-login-hint">
-                Default password is <code>cse2k27</code>. Change it in Settings after logging
-                in.
+                First-time setup: log in with the <code>ADMIN_USERNAME</code> and{" "}
+                <code>ADMIN_PASSWORD</code> configured on the server. That creates the main
+                admin account. Change the username and password later in Settings.
               </p>
             )}
             {!isAdminPortal && (

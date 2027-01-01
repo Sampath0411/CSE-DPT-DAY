@@ -44,9 +44,11 @@ export function seedAdminCredentials() {
   const password = readEnv("ADMIN_PASSWORD");
   return {
     username: normalizeUsername(readEnv("ADMIN_USERNAME") || "admin"),
-    password: password || "cse2k27",
+    // No built-in fallback password. The first admin can only be seeded when the
+    // deployment explicitly configures ADMIN_PASSWORD.
+    password: password || "",
     name: (readEnv("ADMIN_NAME") || "Main Admin").slice(0, 60) || "Main Admin",
-    usingDefaultPassword: !password,
+    usingDefaultPassword: false,
   };
 }
 
@@ -68,7 +70,11 @@ export async function seedAdminIfNeeded(
   if (total > 0) return { seeded: false, adminExists: true };
 
   const seed = seedAdminCredentials();
-  if (normalizeUsername(username) !== seed.username || password !== seed.password) {
+  if (
+    !seed.password ||
+    normalizeUsername(username) !== seed.username ||
+    password !== seed.password
+  ) {
     return { seeded: false, adminExists: false };
   }
 
@@ -151,7 +157,8 @@ export async function createOrganizer(input: {
 
   if (error) {
     if (error.code === "23505") return { ok: false, status: 409, error: usernameTakenMessage() };
-    return { ok: false, status: 500, error: `Could not create the organizer: ${error.message}` };
+    console.error("organizer create failed:", error.message);
+    return { ok: false, status: 500, error: "Could not create the organizer right now. Please try again." };
   }
   return { ok: true, staff: toStaff(data as StaffRow) };
 }
@@ -168,7 +175,10 @@ export async function updateOrganizer(
     .select("id, role, active")
     .eq("id", id)
     .maybeSingle();
-  if (findError) return { ok: false, status: 500, error: findError.message };
+  if (findError) {
+    console.error("organizer lookup failed:", findError.message);
+    return { ok: false, status: 500, error: "Could not update the organizer right now. Please try again." };
+  }
   if (!existing) return { ok: false, status: 404, error: "Organizer not found." };
   if (existing.role !== "organizer") {
     return { ok: false, status: 400, error: "Use Settings to change the main admin account." };
@@ -200,7 +210,8 @@ export async function updateOrganizer(
     .single();
   if (error) {
     if (error.code === "23505") return { ok: false, status: 409, error: usernameTakenMessage() };
-    return { ok: false, status: 500, error: `Could not update the organizer: ${error.message}` };
+    console.error("organizer update failed:", error.message);
+    return { ok: false, status: 500, error: "Could not update the organizer right now. Please try again." };
   }
 
   // A password reset or a disabled account ends every existing session at once.
@@ -218,13 +229,26 @@ export async function deleteOrganizer(id: string): Promise<{ ok: true } | { ok: 
     .select("id, role")
     .eq("id", id)
     .maybeSingle();
-  if (findError) return { ok: false, status: 500, error: findError.message };
+  if (findError) {
+    console.error("organizer lookup failed:", findError.message);
+    return { ok: false, status: 500, error: "Could not delete the organizer right now. Please try again." };
+  }
   if (!existing) return { ok: false, status: 404, error: "Organizer not found." };
   if (existing.role !== "organizer") {
     return { ok: false, status: 400, error: "The main admin account cannot be deleted." };
   }
+  // Remove the organizer's sessions explicitly instead of relying only on the
+  // foreign-key cascade, so a disabled/deleted account is signed out at once.
+  const { error: sessionError } = await supabase.from("sessions").delete().eq("staff_id", id);
+  if (sessionError) {
+    console.error("organizer session cleanup failed:", sessionError.message);
+    return { ok: false, status: 500, error: "Could not delete the organizer right now. Please try again." };
+  }
   const { error } = await supabase.from("staff").delete().eq("id", id);
-  if (error) return { ok: false, status: 500, error: error.message };
+  if (error) {
+    console.error("organizer delete failed:", error.message);
+    return { ok: false, status: 500, error: "Could not delete the organizer right now. Please try again." };
+  }
   return { ok: true };
 }
 
@@ -240,7 +264,10 @@ export async function updateAdminAccount(
     .select("id, role, password_hash, username, name, active, last_login_at, created_at")
     .eq("id", adminId)
     .maybeSingle();
-  if (findError) return { ok: false, status: 500, error: findError.message };
+  if (findError) {
+    console.error("admin account lookup failed:", findError.message);
+    return { ok: false, status: 500, error: "Could not update the account right now. Please try again." };
+  }
   if (!existing || existing.role !== "admin") {
     return { ok: false, status: 404, error: "Admin account not found." };
   }
@@ -287,7 +314,8 @@ export async function updateAdminAccount(
     .single();
   if (error) {
     if (error.code === "23505") return { ok: false, status: 409, error: usernameTakenMessage() };
-    return { ok: false, status: 500, error: `Could not update the account: ${error.message}` };
+    console.error("admin account update failed:", error.message);
+    return { ok: false, status: 500, error: "Could not update the account right now. Please try again." };
   }
   return { ok: true, staff: toStaff(data as StaffRow) };
 }

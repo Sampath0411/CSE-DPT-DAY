@@ -5,15 +5,22 @@ import { ChevronRight } from "lucide-react";
 import RegisterFlow from "@/components/site/RegisterFlow";
 import { getContent } from "@/lib/content";
 import { getRegistrationCounts } from "@/lib/registrations";
+import { getStudentFromCookies } from "@/lib/students";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Register",
   description:
-    "Register for CSE 2K27 events. Pick an event, fill in your details and get your QR pass.",
+    "Create your CSE 2K27 student account, pick an event and get your QR pass in your profile.",
 };
 
 export default async function RegisterPage() {
-  const [content, counts] = await Promise.all([getContent(), getRegistrationCounts()]);
+  const [content, counts, student] = await Promise.all([
+    getContent(),
+    getRegistrationCounts(),
+    getStudentFromCookies(),
+  ]);
   const { site, events, controls } = content;
 
   return (
@@ -37,9 +44,8 @@ export default async function RegisterPage() {
             <h1 className="register-title">Register</h1>
           </div>
           <p className="register-copy">
-            Pick an event, fill in your details and get your QR pass on the spot.
-            Your pass is saved, so you can open it again from the pass page whenever
-            you need it.
+            Create your student account or log in, then pick an event to get your QR pass.
+            Your details, events, QR passes and certificates stay together in your profile.
           </p>
         </header>
 
@@ -64,6 +70,7 @@ export default async function RegisterPage() {
                 showCounts={controls.showCounts}
                 siteName={site.name}
                 dates={site.dates}
+                student={student}
               />
             </Suspense>
           </div>
@@ -75,31 +82,32 @@ export default async function RegisterPage() {
                 <li>
                   <b>01</b>
                   <span>
-                    Choose the event you want to enter. Team events ask for a team
-                    name and optional teammates.
+                    Create your student account with your name, registration number,
+                    email, phone number and year of study.
                   </span>
                 </li>
                 <li>
                   <b>02</b>
                   <span>
-                    Add your name, registration number, email, phone number and year
-                    of study.
+                    Choose the event you want to enter. Team events ask for a team
+                    name and optional teammates.
                   </span>
                 </li>
                 <li>
                   <b>03</b>
                   <span>
-                    Get your QR pass and show it at the CS&amp;SE Atrium desk on fest
-                    days.
+                    Get your QR pass instantly. Your events, passes and certificates
+                    stay in your profile.
                   </span>
                 </li>
               </ol>
             </div>
 
             <div className="register-aside-note">
-              <strong>Already registered?</strong> Open{" "}
-              <Link href="/pass">Find your pass</Link> and enter your pass code to view
-              or reprint your QR. Questions?{" "}
+              <strong>Already have an account?</strong>{" "}
+              <Link href="/login?next=/register">Log in</Link> or open{" "}
+              <Link href="/profile">My profile</Link> to see your details, events, QR
+              passes and certificates. Questions?{" "}
               <a href={`mailto:${site.email}`}>{site.email}</a>
             </div>
           </aside>

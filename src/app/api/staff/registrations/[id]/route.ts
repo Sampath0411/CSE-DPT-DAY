@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { deleteRegistration, setCheckedIn } from "@/lib/registrations";
+import { crossSiteBlocked, isCrossSiteRequest, readJsonBody } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Check-in toggle. Available to the admin and organizers. */
 export async function PATCH(req: NextRequest, { params }: Params) {
+  if (isCrossSiteRequest(req)) return crossSiteBlocked();
   const staff = await getStaffFromRequest(req);
   if (!staff) return unauthorized();
   const { id } = await params;
@@ -19,12 +21,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Registration not found." }, { status: 404 });
   }
 
-  let body: { checkedIn?: unknown } = {};
-  try {
-    body = (await req.json()) as { checkedIn?: unknown };
-  } catch {
-    body = {};
-  }
+  const parsed = await readJsonBody(req, 2_000);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
   if (typeof body.checkedIn !== "boolean") {
     return NextResponse.json({ error: "Send checkedIn as true or false." }, { status: 400 });
   }
@@ -42,6 +41,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
 /** Deleting a registration is reserved for the main admin. */
 export async function DELETE(req: NextRequest, { params }: Params) {
+  if (isCrossSiteRequest(req)) return crossSiteBlocked();
   const staff = await getStaffFromRequest(req);
   if (!staff) return unauthorized();
   if (staff.role !== "admin") return forbidden();

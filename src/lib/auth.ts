@@ -94,6 +94,21 @@ export async function destroySession(token: string | undefined) {
   await supabase.from("sessions").delete().eq("token_hash", await hashSessionToken(token));
 }
 
+/** Signs out every other device for this staff account, keeping the current session. */
+export async function revokeOtherStaffSessions(
+  staffId: string,
+  currentToken: string | undefined,
+) {
+  const supabase = getSupabase();
+  if (!supabase) return;
+  let query = supabase.from("sessions").delete().eq("staff_id", staffId);
+  if (currentToken) {
+    query = query.neq("token_hash", await hashSessionToken(currentToken));
+  }
+  const { error } = await query;
+  if (error) throw new Error(error.message);
+}
+
 async function staffForToken(token: string | undefined): Promise<Staff | null> {
   if (!token) return null;
   const supabase = getSupabase();

@@ -1,13 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getStaffFromRequest } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
-import { seedAdminCredentials } from "@/lib/staff";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const staff = await getStaffFromRequest(req);
-  const seed = seedAdminCredentials();
   let needsSetup = false;
 
   if (!staff) {
@@ -24,11 +22,8 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({
-    staff,
-    needsSetup,
-    usingDefaultPassword: seed.usingDefaultPassword,
-    seedUsername: seed.username,
-    available: Boolean(getSupabase()),
-  });
+  return NextResponse.json(
+    { staff, needsSetup, available: Boolean(getSupabase()) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

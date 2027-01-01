@@ -5,6 +5,7 @@ import CertToolbar from "@/components/certificate/CertToolbar";
 import CertificateSheet from "@/components/certificate/CertificateSheet";
 import { getContent } from "@/lib/content";
 import { getRegistrationByCode, normalizePassCode } from "@/lib/registrations";
+import { allowCodeLookup } from "@/lib/lookup-limit";
 
 export const metadata: Metadata = {
   title: "Certificate",
@@ -18,9 +19,10 @@ export default async function CertificatePage({
 }) {
   const { code } = await params;
   const normalized = normalizePassCode(decodeURIComponent(code));
+  const allowed = await allowCodeLookup("certificate");
   const [content, registration] = await Promise.all([
     getContent(),
-    getRegistrationByCode(normalized),
+    allowed ? getRegistrationByCode(normalized) : Promise.resolve(null),
   ]);
   const released = content.controls.certificatesReleased;
 

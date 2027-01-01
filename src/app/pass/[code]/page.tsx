@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import PassView from "@/components/site/PassView";
 import { getContent } from "@/lib/content";
 import { getRegistrationByCode, normalizePassCode } from "@/lib/registrations";
+import { allowCodeLookup } from "@/lib/lookup-limit";
 
 export const metadata: Metadata = {
   title: "Your pass",
@@ -17,9 +18,10 @@ export default async function PassPage({
 }) {
   const { code } = await params;
   const normalized = normalizePassCode(decodeURIComponent(code));
+  const allowed = await allowCodeLookup("pass");
   const [content, registration] = await Promise.all([
     getContent(),
-    getRegistrationByCode(normalized),
+    allowed ? getRegistrationByCode(normalized) : Promise.resolve(null),
   ]);
   const { site, events, controls } = content;
   const event = registration

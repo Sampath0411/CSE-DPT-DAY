@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { getContentStrict, saveContent } from "@/lib/content";
 import { MAX_CONTENT_BYTES, validateContentPayload } from "@/lib/content-validation";
+import { crossSiteBlocked, isCrossSiteRequest } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  if (isCrossSiteRequest(req)) return crossSiteBlocked();
   const staff = await getStaffFromRequest(req);
   if (!staff) return unauthorized();
 

@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { forbidden, getStaffFromRequest, unauthorized } from "@/lib/auth";
 import { createOrganizer, listStaff } from "@/lib/staff";
+import {
+  crossSiteBlocked,
+  isCrossSiteRequest,
+  readJsonBody,
+} from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -22,15 +27,13 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (isCrossSiteRequest(req)) return crossSiteBlocked();
   const guard = await requireAdmin(req);
   if (guard.error) return guard.error;
 
-  let body: { username?: unknown; name?: unknown; password?: unknown } = {};
-  try {
-    body = await req.json();
-  } catch {
-    body = {};
-  }
+  const parsed = await readJsonBody(req, 8_000);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   const result = await createOrganizer({
     username: String(body.username ?? ""),

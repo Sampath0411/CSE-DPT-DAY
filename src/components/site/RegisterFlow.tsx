@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpRight, Plus, RotateCcw, Trash2 } from "lucide-react";
 import PassQr from "@/components/site/PassQr";
+import StudentAuthPanel from "@/components/site/StudentAuthPanel";
 import { downloadDataUrl, passUrl, useQrDataUrl } from "@/components/site/useQr";
 import type { FestEvent } from "@/data/site";
 import {
@@ -17,6 +18,7 @@ import {
   type RegistrationInput,
 } from "@/lib/registration-rules";
 import type { Registration } from "@/lib/registrations";
+import type { Student } from "@/lib/students";
 
 interface RegisterFlowProps {
   events: FestEvent[];
@@ -25,6 +27,7 @@ interface RegisterFlowProps {
   showCounts: boolean;
   siteName: string;
   dates: string;
+  student: Student | null;
 }
 
 interface FormState {
@@ -137,8 +140,9 @@ function SuccessPass({
       </div>
 
       <p className="register-saved-note">
-        Your pass is saved. Show the QR at the registration desk when you arrive.
-        You can open or reprint it anytime from the pass page using your pass code.
+        Your pass is saved to your student profile. Show the QR at the registration
+        desk when you arrive. You can open or reprint it anytime from your profile or
+        the pass page.
       </p>
 
       <div className="register-success-actions">
@@ -147,6 +151,10 @@ function SuccessPass({
           className="btn btn-coral btn-sm"
         >
           Open my pass
+          <ArrowUpRight size={15} />
+        </Link>
+        <Link href="/profile" className="btn btn-ghost btn-sm">
+          View in my profile
           <ArrowUpRight size={15} />
         </Link>
         <button
@@ -177,7 +185,9 @@ export default function RegisterFlow({
   showCounts,
   siteName,
   dates,
+  student,
 }: RegisterFlowProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const requested = searchParams.get("event") ?? "";
   const controls = { registrationsPaused: paused };
@@ -200,11 +210,42 @@ export default function RegisterFlow({
     openEvents.find((item) => item.slug === requested)?.slug ?? openEvents[0]?.slug ?? "";
 
   const [slug, setSlug] = useState(initialSlug);
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const [form, setForm] = useState<FormState>(() =>
+    student
+      ? {
+          fullName: student.fullName,
+          regNumber: student.regNumber,
+          phone: student.phone,
+          email: student.email,
+          year: student.year,
+          teamName: "",
+          teammates: [],
+        }
+      : emptyForm,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [ticket, setTicket] = useState<Registration | null>(null);
+
+  const studentId = student?.id ?? "";
+  const studentFullName = student?.fullName ?? "";
+  const studentRegNumber = student?.regNumber ?? "";
+  const studentPhone = student?.phone ?? "";
+  const studentEmail = student?.email ?? "";
+  const studentYear = student?.year ?? "";
+
+  useEffect(() => {
+    if (!studentId) return;
+    setForm((prev) => ({
+      ...prev,
+      fullName: studentFullName,
+      regNumber: studentRegNumber,
+      phone: studentPhone,
+      email: studentEmail,
+      year: studentYear,
+    }));
+  }, [studentId, studentFullName, studentRegNumber, studentPhone, studentEmail, studentYear]);
 
   const event = openEvents.find((item) => item.slug === slug) ?? openEvents[0];
 
@@ -228,7 +269,7 @@ export default function RegisterFlow({
   const isTeamEvent = teamMax > 1;
   const maxTeammates = Math.max(0, teamMax - 1);
 
-  const update = (field: "fullName" | "regNumber" | "phone" | "email" | "year" | "teamName", value: string) => {
+  const update = (field: "teamName", value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => {
@@ -386,16 +427,26 @@ export default function RegisterFlow({
     );
   }
 
+  if (!student) {
+    return (
+      <StudentAuthPanel
+        initialMode="signup"
+        intro="Create your student account or log in to register. Your account keeps your details, events, QR passes and certificates in one profile."
+        onSuccess={() => router.refresh()}
+      />
+    );
+  }
+
   const availability = event ? availabilityBySlug[event.slug] : undefined;
 
   return (
     <form className="register-form-card" onSubmit={handleSubmit} noValidate>
       <div className="form-head">
         <div>
-          <h2>Your details</h2>
+          <h2>Register for an event</h2>
           <p>
-            All fields are required unless marked optional. Your QR pass appears as
-            soon as you submit.
+            Signed in as <b>{student.fullName}</b>. These details come from your student
+            account and are saved on every pass you book.
           </p>
         </div>
       </div>
@@ -447,13 +498,10 @@ export default function RegisterFlow({
             name="fullName"
             type="text"
             autoComplete="name"
-            placeholder="e.g. Ananya Sree"
             value={form.fullName}
-            onChange={(e) => update("fullName", e.target.value)}
-            aria-invalid={Boolean(errors.fullName)}
-            required
+            readOnly
+            aria-readonly="true"
           />
-          {errors.fullName && <small className="field-error">{errors.fullName}</small>}
         </div>
 
         <div className="form-field">
@@ -463,13 +511,10 @@ export default function RegisterFlow({
             name="regNumber"
             type="text"
             autoCapitalize="characters"
-            placeholder="e.g. 321234567001"
             value={form.regNumber}
-            onChange={(e) => update("regNumber", e.target.value)}
-            aria-invalid={Boolean(errors.regNumber)}
-            required
+            readOnly
+            aria-readonly="true"
           />
-          {errors.regNumber && <small className="field-error">{errors.regNumber}</small>}
         </div>
 
         <div className="form-field">
@@ -479,13 +524,10 @@ export default function RegisterFlow({
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="you@college.edu.in"
             value={form.email}
-            onChange={(e) => update("email", e.target.value)}
-            aria-invalid={Boolean(errors.email)}
-            required
+            readOnly
+            aria-readonly="true"
           />
-          {errors.email && <small className="field-error">{errors.email}</small>}
         </div>
 
         <div className="form-field">
@@ -494,37 +536,30 @@ export default function RegisterFlow({
             id="phone"
             name="phone"
             type="tel"
-            inputMode="tel"
             autoComplete="tel"
-            placeholder="+91 90000 00000"
             value={form.phone}
-            onChange={(e) => update("phone", e.target.value)}
-            aria-invalid={Boolean(errors.phone)}
-            required
+            readOnly
+            aria-readonly="true"
           />
-          {errors.phone && <small className="field-error">{errors.phone}</small>}
         </div>
 
         <div className="form-field">
           <label htmlFor="year">Year of study</label>
-          <select
-            id="year"
-            name="year"
-            value={form.year}
-            onChange={(e) => update("year", e.target.value)}
-            aria-invalid={Boolean(errors.year)}
-            required
-          >
-            <option value="" disabled>
-              Select your year
-            </option>
+          <select id="year" name="year" value={form.year} disabled aria-readonly="true">
             {YEAR_OPTIONS.map((year) => (
               <option key={year} value={year}>
                 {year}
               </option>
             ))}
           </select>
-          {errors.year && <small className="field-error">{errors.year}</small>}
+        </div>
+
+        <div className="form-field full">
+          <small className="form-hint">
+            Using your student account details.{" "}
+            <Link href="/profile">Open my profile</Link> to see your events, QR passes
+            and certificates.
+          </small>
         </div>
 
         {isTeamEvent && event && (
@@ -622,7 +657,8 @@ export default function RegisterFlow({
         </button>
       </div>
       <p className="register-form-foot">
-        Already registered? <Link href="/pass">Find your pass</Link>. Fest dates: {dates}.
+        Signed in as {student.email}. <Link href="/profile">My profile</Link> /{" "}
+        <Link href="/pass">Find your pass</Link>. Fest dates: {dates}.
       </p>
     </form>
   );
