@@ -67,6 +67,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Public student self-service pauses while the site is under maintenance.
+  // Staff walk-in registrations at the desk keep working.
+  if (student && content.controls.maintenanceMode) {
+    return NextResponse.json(
+      { error: "The website is under maintenance. Please try again soon.", maintenance: true },
+      { status: 503 },
+    );
+  }
+
   const eventSlug = String(body.eventSlug ?? body.event ?? "").trim();
   const event = content.events.find((item) => item.slug === eventSlug);
   if (!event) {

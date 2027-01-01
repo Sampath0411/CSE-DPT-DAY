@@ -31,7 +31,10 @@ export default function SiteChrome({
     pathname === "/certificate" ||
     pathname.startsWith("/certificate/");
 
-  if (maintenance && !isStaffPortal) {
+  const isStaffTool =
+    pathname === "/certificates" || pathname.startsWith("/certificates/");
+
+  if (maintenance && !isStaffPortal && !isStaffTool) {
     return (
       <main className="maintenance-screen">
         <div className="maintenance-inner">

@@ -6,6 +6,7 @@ import {
   validateStudentSignup,
 } from "@/lib/students";
 import { clientIp, createMemoryRateLimit, isCrossSiteRequest } from "@/lib/rate-limit";
+import { getContentStrict } from "@/lib/content";
 import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,21 @@ export async function POST(req: NextRequest) {
   }
 
   if (!getSupabase()) {
+    return NextResponse.json(
+      { error: "Student accounts are temporarily unavailable. Please try again shortly." },
+      { status: 503 },
+    );
+  }
+
+  try {
+    const content = await getContentStrict();
+    if (content.controls.maintenanceMode) {
+      return NextResponse.json(
+        { error: "The website is under maintenance. Please try again soon.", maintenance: true },
+        { status: 503 },
+      );
+    }
+  } catch {
     return NextResponse.json(
       { error: "Student accounts are temporarily unavailable. Please try again shortly." },
       { status: 503 },
