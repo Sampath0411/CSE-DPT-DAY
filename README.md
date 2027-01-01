@@ -1,49 +1,135 @@
 # CSE 2K27 fest site
 
-Standalone Next.js 16 + React 19 site for CSE 2K27 (Dept. of CS&SE, AUCE), with React Bits components, a mock public data set and a built-in admin panel for editing the hero title, events, Wall of Fame and core team.
+Next.js 16 + React 19 site for CSE 2K27 (Department of CS&SE, AUCE), deployed on Cloudflare Workers as `cse-dpt`. Content, staff accounts, sessions and registrations live in Supabase. The public site is fully dark; printable certificate paper stays light by design.
 
-Live on Cloudflare Workers: https://cse-2027.sampathlox.workers.dev
+Live: https://cse-dpt.sampathlox.workers.dev
+
+## Features
+
+- Public home, events listing, event detail, schedule, Wall of Fame, core team, FAQ, sponsors and arena sections.
+- Dark public site and dark staff portals, with coral as the primary accent.
+- Student registration with a QR pass, public pass lookup and printable certificate.
+- Separate staff portals: `/admin` for the main admin and `/organizer` for organizers.
+- Content editor for site text, announcement banner, events, schedule, Wall of Fame, core team, FAQ, sponsors, arenas, section copy, certificate text and site switches.
+- Registration desk with search, event/status filters, check-in, CSV export and bulk certificate printing.
+- Admin-only QR pass sender: one combined WhatsApp message per phone number covering every event/pass for that number, QR image via Web Share API on phones, desktop fallback with caption, `wa.me` chat link, PNG download and Mark as sent.
+
+## Requirements
+
+- Node.js 20+
+- Supabase project with the schema in `supabase/schema.sql` applied
+- Six server secrets (locally in `.env.local`, on Cloudflare as Worker secrets):
+  - `SUPABASE_URL`
+  - `SUPABASE_SERVICE_ROLE_KEY` (server-only; never expose to the browser)
+  - `ADMIN_PASSWORD`
+  - `ADMIN_SECRET`
+  - `ADMIN_USERNAME`
+  - `ADMIN_NAME`
+
+`.env.local` is gitignored. Use `.env.example` as the template.
 
 ## Local development
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
+npx tsc --noEmit   # type check
 npm run build
 npm run start      # production server on port 3000
 ```
 
-Admin panel: `/admin`. Locally the default password is `cse2k27`. Set `ADMIN_PASSWORD` in the environment to change it; the default-password hint on the login screen hides automatically once it is set. Optionally set `ADMIN_SECRET` to sign session cookies with your own key.
+If the Supabase host resolves incorrectly on your local network, fix DNS for that hostname (or use a Node `--import` DNS override) before starting the dev server.
 
-## Where content lives
+## Staff accounts and permissions
 
-- **Plain Node (`next start`, VPS):** `data/content.json`. Missing files are created from the bundled defaults; corrupt files are never overwritten and fall back to the bundled defaults.
-- **Cloudflare Workers:** the Worker filesystem is read-only, so saved content lives in the `CONTENT_KV` KV namespace (key `content`). Before the first admin save the site renders the bundled `data/content.json`.
-- **`next dev`:** uses the local Cloudflare binding simulation (`.wrangler/state`) when available, otherwise the JSON file.
+- The main admin is created on the first `/admin` login when the `staff` table is empty, using `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_NAME`.
+- Passwords are stored as PBKDF2 hashes. Session tokens live in the `sessions` table, are peppered with `ADMIN_SECRET` and are set as HTTP-only cookies.
+- Organizers sign in at `/organizer`. The main admin signs in at `/admin`; organizer accounts are rejected on the admin portal and vice versa.
+- Disabling an organizer or resetting their password ends all their sessions.
 
-Admin API: `GET/PUT /api/admin/content`, `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/session`. Writes require the HMAC-signed `cse_admin_session` cookie.
+| Capability | Admin | Organizer |
+| --- | --- | --- |
+| Edit all site content | Yes | Yes |
+| Registration desk: search, filter, check-in, CSV | Yes | Yes |
+| Bulk certificate printing | Yes | Yes |
+| Create / edit / disable / delete organizers | Yes | No |
+| Change site switches (pause registrations, public counts, certificate release) | Yes | No |
+| Change the main admin account | Yes | No |
+| Reset content to defaults | Yes | No |
+| Send / mark QR passes as sent | Yes | No |
+| Delete registrations | Yes | No |
 
-## Cloudflare deployment
+Content saves from either portal preserve the admin-only site switches.
 
-The repo is wired for OpenNext (`open-next.config.ts`, `wrangler.jsonc`):
+## Registration rules
+
+Fields are all mandatory: event, full name, registration number, phone number, email, and year of study (`1st year`, `2nd year`, `3rd year`, `4th year`, `PG / other`).
+
+- One registration per student per event, enforced by unique email and registration number within each event.
+- The same student can register for multiple events; "Register for another event" keeps their details.
+- Team events use the admin-set `teamMax`; team name is required and optional teammate rows can be added up to `teamMax - 1`.
+- Events can be individually opened or closed. A per-event `capacity` of `0` means unlimited seats; otherwise registration stops when full.
+- The admin switch "Pause registrations" blocks all new sign-ups while existing passes, lookup and check-in keep working.
+- "Show live counts publicly" controls whether registration counts and seats left appear on event cards, event pages and the register picker.
+
+## Passes, certificates and QR sending
+
+- Each registration gets a unique `CSE27-XXXXXX` pass code and QR image.
+- `/pass` looks up a pass by code; `/pass/[code]` shows the participant, event, QR image and PNG download.
+- Certificates can be printed individually at `/certificate/[code]` and in bulk at `/certificates?event=<slug>` (one landscape A4 sheet per registration). Bulk sheets require staff login.
+- Student certificate downloads stay gated until the admin turns on "Release certificates to students".
+- The admin QR sender groups pending passes by normalized 10-digit phone number. One combined image and caption covers every pass for that phone number. Mark as sent records the send and updates the desk badges.
+
+## Supabase
+
+The schema in `supabase/schema.sql` creates:
+
+- `content` - single JSON document holding site content and switches
+- `staff` - main admin and organizer accounts
+- `sessions` - hashed session tokens with expiry
+- `registrations` - student registrations, unique per `(event_slug, email)` and `(event_slug, reg_number)`
+
+Row-level security is enabled and all anon/authenticated access is revoked. The app talks to Supabase only from server-side route handlers and server components using the service role key.
+
+## Cloudflare Workers
+
+The project uses OpenNext (`open-next.config.ts`) and `wrangler.jsonc`:
+
+- Worker name and `WORKER_SELF_REFERENCE` binding: `cse-dpt`
+- No KV binding is needed; Supabase is the single source of truth.
+- Worker secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`, `ADMIN_SECRET`, `ADMIN_USERNAME`, `ADMIN_NAME`
 
 ```bash
-npm run deploy     # opennextjs-cloudflare build && deploy
+# set or rotate secrets on the cse-dpt worker
+npx wrangler secret put SUPABASE_URL
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put ADMIN_SECRET
+npx wrangler secret put ADMIN_USERNAME
+npx wrangler secret put ADMIN_NAME
+
+npm run deploy     # OpenNext build + deploy to cse-dpt
 ```
 
-Setup notes:
+`src/lib/env.ts` reads secrets from `process.env` first and then from the Cloudflare Worker bindings, so the same code works under `next dev`, `next start` and Workers.
 
-- Worker name `cse-2027`; the `WORKER_SELF_REFERENCE` service binding must use the same name.
-- KV namespace `CONTENT_KV` is bound in `wrangler.jsonc`.
-- Worker secrets: `ADMIN_PASSWORD` (required for production) and `ADMIN_SECRET` (recommended). Set them with `npx wrangler secret bulk` or the Cloudflare dashboard. Secrets persist across deploys.
-- If the Cloudflare Git integration runs `npx wrangler deploy`, Wrangler detects OpenNext and runs the OpenNext build/deploy automatically.
+## Routes and API
 
-## Routes
+Public pages: `/`, `/events`, `/events/[slug]`, `/register`, `/pass`, `/pass/[code]`, `/certificate/[code]`, `/certificates` (staff only).
 
-`/`, `/events`, `/events/[slug]`, `/register`, `/admin`, plus the admin API routes under `/api/admin/`. Public pages are dynamic and read the current content on every request.
+Staff pages: `/admin`, `/organizer`.
+
+API routes:
+
+- `POST /api/register`
+- `GET /api/auth/session`, `POST /api/auth/login`, `POST /api/auth/logout`
+- `GET /api/staff/content`, `PUT /api/staff/content`
+- `GET /api/staff/registrations`, `PATCH /api/staff/registrations/[id]`, `DELETE /api/staff/registrations/[id]`
+- `POST /api/staff/registrations/qr-sent`
+- `GET /api/admin/organizers`, `POST /api/admin/organizers`, `PATCH /api/admin/organizers/[id]`, `DELETE /api/admin/organizers/[id]`
+- `PUT /api/admin/settings`, `PUT /api/admin/account`, `POST /api/admin/reset`
 
 ## Notes
 
-- Registration is a mock flow that issues a pass code on the client; nothing is submitted or stored.
-- Schedule, FAQ, sponsors and arena chips are static in `src/data/site.ts`.
-- Content preview uses mock data.
+- Never commit `.env.local` or Supabase management tokens. Rotate any credential that has been shared outside the deployment secret store.
+- The public site and portals are dark mode; the certificate sheet itself intentionally renders as light printable paper.
